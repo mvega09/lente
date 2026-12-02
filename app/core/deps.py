@@ -9,7 +9,7 @@ from psycopg import AsyncConnection
 
 from app.core.db import get_conn, uno
 from app.core.security import requiere_rol, usuario_actual
-from app.schemas.auth import UsuarioSesion
+from app.schemas.auth import Actor, UsuarioSesion
 from app.services import estudiantes_service
 from app.services.admin_service import SQL_PROFESOR_A_SUPERVISAR
 
@@ -76,3 +76,22 @@ async def estudiante_actual(
 
 # Rutas del estudiante con su propia cuenta
 Estudiante = Annotated[UsuarioSesion, Depends(estudiante_actual)]
+
+
+async def actor_actividad(
+    usuario: Annotated[UsuarioSesion, Depends(usuario_actual)],
+    conn: Annotated[AsyncConnection, Depends(get_conn, scope="function")],
+    como_profesor: Annotated[int | None, Header(
+        alias="X-Como-Profesor",
+        description="Solo administrador: id del profesor cuyos módulos quiere ver y editar")] = None,
+) -> Actor:
+    """Quién trabaja con una actividad: el profesor en modo aula (o el administrador que
+    supervisa) o el estudiante con su propia cuenta, que solo llega a las suyas."""
+    if usuario.rol == "estudiante":
+        est = await estudiante_actual(usuario, conn)
+        return Actor(estudiante_id=est.estudiante_id)
+    prof = await profesor_efectivo(usuario, conn, como_profesor)
+    return Actor(profesor_id=prof.id)
+
+
+ActorActividad = Annotated[Actor, Depends(actor_actividad)]

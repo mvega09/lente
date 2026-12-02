@@ -19,6 +19,7 @@ from psycopg import AsyncConnection
 from app.core.db import ejecutar, uno, varios
 from app.core.errores import Conflicto, DatoInvalido, NoEncontrado
 from app.core.grados import instruccion
+from app.schemas.auth import Actor
 
 _DEL_PROFESOR = """
   JOIN lente.estudiantes s ON s.id = a.estudiante_id
@@ -34,14 +35,14 @@ SELECT a.id, a.estudiante_id, s.nombre AS estudiante, s.curso_id, a.texto_id, a.
   FROM lente.actividades a
 """ + _DEL_PROFESOR + """
   JOIN lente.textos t ON t.id = a.texto_id
- WHERE a.id = %(actividad)s AND c.profesor_id = %(profesor)s
+ WHERE a.id = %(actividad)s AND (c.profesor_id = %(profesor)s::bigint OR s.id = %(propio)s::bigint)
 """
 
 SQL_EN_CURSO = """
 SELECT a.id FROM lente.actividades a
 """ + _DEL_PROFESOR + """
  WHERE a.estudiante_id = %(estudiante)s AND a.texto_id = %(texto)s AND a.estado = 'en_curso'
-   AND c.profesor_id = %(profesor)s
+   AND (c.profesor_id = %(profesor)s::bigint OR s.id = %(propio)s::bigint)
  ORDER BY a.numero DESC
  LIMIT 1
 """
@@ -51,7 +52,7 @@ SQL_ABRIR = """
 INSERT INTO lente.actividades (estudiante_id, texto_id)
 SELECT s.id, %(texto)s
   FROM lente.estudiantes s JOIN lente.cursos c ON c.id = s.curso_id
- WHERE s.id = %(estudiante)s AND c.profesor_id = %(profesor)s
+ WHERE s.id = %(estudiante)s AND (c.profesor_id = %(profesor)s::bigint OR s.id = %(propio)s::bigint)
 RETURNING id
 """
 
@@ -107,7 +108,7 @@ SELECT r.texto, r.estado_ia, r.veredicto_ia, r.faltantes_ia, r.explicacion_ia, r
   JOIN lente.actividades a ON a.id = r.actividad_id
   JOIN lente.textos t ON t.id = a.texto_id
 """ + _DEL_PROFESOR + """
- WHERE r.actividad_id = %(actividad)s AND r.nivel = 'macro' AND c.profesor_id = %(profesor)s
+ WHERE r.actividad_id = %(actividad)s AND r.nivel = 'macro' AND (c.profesor_id = %(profesor)s::bigint OR s.id = %(propio)s::bigint)
 """
 
 SQL_SUPER = """
@@ -156,8 +157,22 @@ SELECT l.nombre, l.descripcion
 
 # ================================================================ apoyo
 
-async def _actividad(conn: AsyncConnection, profesor_id: int, actividad_id: int) -> dict:
-    act = await uno(conn, SQL_ACTIVIDAD, {"actividad": actividad_id, "profesor": profesor_id})
+# Dueño de la actividad: el id de un profesor (modo aula) o un Actor (profesor o estudiante
+# con su propia cuenta). Las consultas aceptan la actividad si es de los cursos del profesor
+# O si es del estudiante de la sesión; el otro parámetro va vacío (NULL no coincide con nada).
+Quien = int | Actor
+
+
+def _dueno(quien: Quien) -> dict:
+    d = quien.params() if isinstance(quien, Actor) else {"profesor": quien, "estudiante": None}
+    # «propio» = el estudiante de la sesión. Va aparte de «estudiante», que en abrir() es a quién
+    # se le abre la actividad: si fueran el mismo parámetro, un profesor podría abrir actividades
+    # a estudiantes de otro profesor.
+    return {"profesor": d["profesor"], "propio": d["estudiante"]}
+
+
+async def _actividad(conn: AsyncConnection, quien: Quien, actividad_id: int) -> dict:
+    act = await uno(conn, SQL_ACTIVIDAD, {"actividad": actividad_id} | _dueno(quien))
     if act is None:
         raise NoEncontrado("La actividad")
     return act
@@ -202,17 +217,17 @@ def _vista(act: dict, preguntas: list[dict] | None = None, palabras_esperadas: i
 
 # ================================================================ flujo
 
-async def abrir(conn: AsyncConnection, profesor_id: int, estudiante_id: int, texto_id: int) -> dict:
+async def abrir(conn: AsyncConnection, quien: Quien, estudiante_id: int, texto_id: int) -> dict:
     """Abre la actividad o retoma la que quedó en curso (útil si se cayó la conexión)."""
-    p = {"estudiante": estudiante_id, "texto": texto_id, "profesor": profesor_id}
+    p = {"texto": texto_id, "estudiante": estudiante_id} | _dueno(quien)
     fila = await uno(conn, SQL_EN_CURSO, p) or await uno(conn, SQL_ABRIR, p)
     if fila is None:
         raise NoEncontrado("El estudiante")
-    return await ver(conn, profesor_id, fila["id"])
+    return await ver(conn, quien, fila["id"])
 
 
-async def ver(conn: AsyncConnection, profesor_id: int, actividad_id: int) -> dict:
-    act = await _actividad(conn, profesor_id, actividad_id)
+async def ver(conn: AsyncConnection, quien: Quien, actividad_id: int) -> dict:
+    act = await _actividad(conn, quien, actividad_id)
     preguntas = await _preguntas(conn, act) if act["paso"] == "super" else None
     pista = None
     if act["nivel_escolar"] == "primaria" and act["paso"] == "micro":
@@ -220,19 +235,19 @@ async def ver(conn: AsyncConnection, profesor_id: int, actividad_id: int) -> dic
     return _vista(act, preguntas, pista)
 
 
-async def responder_macro(conn: AsyncConnection, profesor_id: int, actividad_id: int,
+async def responder_macro(conn: AsyncConnection, quien: Quien, actividad_id: int,
                           texto: str, codigo: UUID, enviada: datetime) -> dict:
-    act = await _actividad(conn, profesor_id, actividad_id)
+    act = await _actividad(conn, quien, actividad_id)
     if not await _codigos_existentes(conn, actividad_id, [codigo]):
         _exigir_paso(act, "macro")
         await ejecutar(conn, SQL_INSERTAR_MACRO, {"actividad": actividad_id, "codigo": codigo,
                                                   "texto": texto.strip(), "enviada": enviada})
         await ejecutar(conn, SQL_AVANZAR, {"actividad": actividad_id, "de": "macro", "a": "super"})
-    return await estado_macro(conn, profesor_id, actividad_id)
+    return await estado_macro(conn, quien, actividad_id)
 
 
-async def estado_macro(conn: AsyncConnection, profesor_id: int, actividad_id: int) -> dict:
-    r = await uno(conn, SQL_MACRO, {"actividad": actividad_id, "profesor": profesor_id})
+async def estado_macro(conn: AsyncConnection, quien: Quien, actividad_id: int) -> dict:
+    r = await uno(conn, SQL_MACRO, {"actividad": actividad_id} | _dueno(quien))
     if r is None:
         raise NoEncontrado("La idea principal de esta actividad")
     analizando = r["estado_ia"] in ("pendiente", "procesando")
@@ -250,9 +265,9 @@ async def estado_macro(conn: AsyncConnection, profesor_id: int, actividad_id: in
     return salida
 
 
-async def responder_super(conn: AsyncConnection, profesor_id: int, actividad_id: int,
+async def responder_super(conn: AsyncConnection, quien: Quien, actividad_id: int,
                           respuestas: list[dict], enviada: datetime) -> dict:
-    act = await _actividad(conn, profesor_id, actividad_id)
+    act = await _actividad(conn, quien, actividad_id)
     existentes = await _codigos_existentes(conn, actividad_id, [r["codigo_envio"] for r in respuestas])
     nuevas = [r for r in respuestas if r["codigo_envio"] not in existentes]
     preguntas = await _preguntas(conn, act)
@@ -286,9 +301,9 @@ async def responder_super(conn: AsyncConnection, profesor_id: int, actividad_id:
     }
 
 
-async def responder_micro(conn: AsyncConnection, profesor_id: int, actividad_id: int,
+async def responder_micro(conn: AsyncConnection, quien: Quien, actividad_id: int,
                           marcas: list[dict], enviada: datetime) -> dict:
-    act = await _actividad(conn, profesor_id, actividad_id)
+    act = await _actividad(conn, quien, actividad_id)
     existentes = await _codigos_existentes(conn, actividad_id, [m["codigo_envio"] for m in marcas])
     nuevas = [m for m in marcas if m["codigo_envio"] not in existentes]
     if nuevas:
@@ -306,22 +321,22 @@ async def responder_micro(conn: AsyncConnection, profesor_id: int, actividad_id:
     return {"recibidas": total, "paso": act["paso"]}
 
 
-async def quitar_marca(conn: AsyncConnection, profesor_id: int, actividad_id: int, inicio: int) -> None:
-    act = await _actividad(conn, profesor_id, actividad_id)
+async def quitar_marca(conn: AsyncConnection, quien: Quien, actividad_id: int, inicio: int) -> None:
+    act = await _actividad(conn, quien, actividad_id)
     _exigir_paso(act, "micro")
     if await ejecutar(conn, SQL_BORRAR_MARCA, {"actividad": actividad_id, "inicio": inicio}) == 0:
         raise NoEncontrado("La marca")
 
 
-async def terminar(conn: AsyncConnection, profesor_id: int, actividad_id: int) -> dict:
+async def terminar(conn: AsyncConnection, quien: Quien, actividad_id: int) -> dict:
     """"Ver mi resultado": la base calcula resultados, puntos, racha y logros (RF-17, RF-18)."""
-    act = await _actividad(conn, profesor_id, actividad_id)
+    act = await _actividad(conn, quien, actividad_id)
     if act["estado"] != "terminada":
         _exigir_paso(act, "micro")
         if not await varios(conn, SQL_MICRO, {"actividad": actividad_id}):
             raise Conflicto("Marca al menos una palabra o expresión antes de terminar")
         await uno(conn, SQL_TERMINAR, {"actividad": actividad_id})   # 409 si la IA aún revisa la macro
-    return await resultado(conn, profesor_id, actividad_id)
+    return await resultado(conn, quien, actividad_id)
 
 
 # ================================================================ resultado (RF-16)
@@ -361,12 +376,12 @@ def recomendaciones(res: dict, minimo: float, consejos: dict, faltantes: str | N
     return salida or ["¡Muy bien! Lograste los tres niveles. Sigue practicando con textos nuevos."]
 
 
-async def resultado(conn: AsyncConnection, profesor_id: int, actividad_id: int) -> dict:
-    act = await _actividad(conn, profesor_id, actividad_id)
+async def resultado(conn: AsyncConnection, quien: Quien, actividad_id: int) -> dict:
+    act = await _actividad(conn, quien, actividad_id)
     if act["estado"] != "terminada":
         raise Conflicto("La actividad aún no termina")
     p = {"actividad": actividad_id}
-    macro = await uno(conn, SQL_MACRO, p | {"profesor": profesor_id})
+    macro = await uno(conn, SQL_MACRO, p | _dueno(quien))
     super_ = await varios(conn, SQL_SUPER, p)
     marcas = await varios(conn, SQL_MICRO, p)
     palabras = await varios(conn, SQL_PALABRAS_TEXTO, {"texto": act["texto_id"]})

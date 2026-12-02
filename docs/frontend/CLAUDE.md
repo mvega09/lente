@@ -28,8 +28,7 @@ existe y no se modifica desde aquí.
 
 - Inician sesión **administrador**, **profesor** y, desde la migración 003, el **estudiante**
   con la cuenta que le crea su profesor (para entrar desde su propio equipo en la sala de
-  sistemas). La pantalla «Mis actividades» del estudiante llega en la Fase 2: **mientras tanto
-  no crees cuentas de estudiantes en producción**.
+  sistemas). Su inicio es «Mis actividades» (ver «El estudiante con su propia cuenta»).
 - **Modo aula:** el profesor, con su sesión abierta, abre la actividad para un estudiante y el
   estudiante responde en ese mismo dispositivo. La vista de actividad debe ocupar la pantalla
   completa y ocultar el panel del profesor mientras el estudiante trabaja.
@@ -92,6 +91,22 @@ del colegio son compartidos). Nunca en el código ni en registros.
 | Panel del curso y alertas | profesor | `GET /cursos/{id}/panel`, `GET /alertas`, `POST /alertas/{id}/atender` |
 | Reglas del curso (puntos y niveles) | profesor | `GET /cursos/{id}/ajustes`, `PUT/DELETE /cursos/{id}/ajustes/{clave}` |
 | Logros | administrador | `GET/POST /admin/logros`, `PATCH /admin/logros/{id}` (desactivar en vez de borrar) |
+
+### El estudiante con su propia cuenta
+
+- `GET /estudiantes/yo` → nombre, curso, grado, puntos, nivel y racha (nunca ánimo ni alertas).
+- `GET /estudiantes/yo/actividades` → los textos activos en su curso, **en el orden en que el
+  profesor los activó**, cada uno con `estado` (`pendiente` · `en_curso` · `terminada`),
+  `actividad_id` (para continuar o ver el resultado), `bloqueada` y `resultado`
+  (macro, super, micro y puntos, solo si terminó).
+- Decisiones del equipo: **cada texto se hace una sola vez** (terminada → 409 «Ya terminaste
+  esta actividad») y **en orden fijo** (`bloqueada` hasta terminar la anterior → 409 «Primero
+  termina «…»»). Sin fecha límite.
+- Para empezar o continuar: `POST /actividades` con `{"texto_id"}` (sin `estudiante_id`: sale
+  del token; si envía otro, 404). Si ya hay una en curso, la retoma.
+- Después usa las mismas rutas de `/actividades/{id}/…` que el modo aula; solo llega a las
+  suyas (404 para las demás).
+- En el modo aula el profesor sigue enviando `estudiante_id` en `POST /actividades` (422 si falta).
 
 ### El administrador viendo los módulos de un profesor
 

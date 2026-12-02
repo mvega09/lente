@@ -15,8 +15,10 @@ import secrets
 
 from psycopg import AsyncConnection
 
-from app.core.db import ejecutar, uno
+from app.core.db import ejecutar, uno, varios
 from app.core.errores import Conflicto, NoEncontrado
+from app.schemas.auth import Actor
+from app.services import actividades_service
 from app.services.admin_service import proponer_usuario, usuario_libre
 
 # Palabras cortas y conocidas, sin tildes ni ñ (el usuario de la base solo admite a-z)
@@ -118,3 +120,88 @@ async def restablecer_clave(conn: AsyncConnection, profesor_id: int, estudiante_
 
 async def sigue_activo(conn: AsyncConnection, usuario_id: int, estudiante_id: int) -> bool:
     return await uno(conn, SQL_ESTUDIANTE_ACTIVO, {"usuario": usuario_id, "estudiante": estudiante_id}) is not None
+
+
+# ================================================================ el estudiante con su cuenta (Fase 2)
+
+SQL_MI_PERFIL = """
+SELECT v.id, v.nombre, v.curso, v.grado, v.grado_texto, v.nivel_escolar, v.puntos, v.nivel, v.racha, v.mejor_racha
+  FROM lente.vista_estudiantes v
+ WHERE v.id = %(estudiante)s
+"""
+
+# Textos activos en el curso del estudiante, en el orden en que el profesor los activó, con su
+# última actividad en cada uno y si ya terminó alguna.
+SQL_MIS_ACTIVIDADES = """
+SELECT t.id AS texto_id, t.titulo, t.fuente, t.tipo, tc.activado_en,
+       ult.id AS actividad_id, ult.estado, ult.paso,
+       hecha.resultado_macro, hecha.resultado_super, hecha.resultado_micro, hecha.puntos_ganados,
+       hecha.id AS actividad_terminada_id
+  FROM lente.estudiantes e
+  JOIN lente.textos_del_curso tc ON tc.curso_id = e.curso_id AND tc.activo
+  JOIN lente.textos t ON t.id = tc.texto_id
+  LEFT JOIN LATERAL (
+        SELECT a.id, a.estado, a.paso FROM lente.actividades a
+         WHERE a.estudiante_id = e.id AND a.texto_id = t.id
+         ORDER BY a.numero DESC LIMIT 1) ult ON true
+  LEFT JOIN LATERAL (
+        SELECT a.id, a.resultado_macro, a.resultado_super, a.resultado_micro, a.puntos_ganados
+          FROM lente.actividades a
+         WHERE a.estudiante_id = e.id AND a.texto_id = t.id AND a.estado = 'terminada'
+         ORDER BY a.numero DESC LIMIT 1) hecha ON true
+ WHERE e.id = %(estudiante)s
+ ORDER BY tc.activado_en, t.id
+"""
+
+
+async def mi_perfil(conn: AsyncConnection, estudiante_id: int) -> dict:
+    fila = await uno(conn, SQL_MI_PERFIL, {"estudiante": estudiante_id})
+    if fila is None:
+        raise NoEncontrado("El estudiante")
+    return fila
+
+
+def _estado_para_el_estudiante(fila: dict, anteriores_hechas: bool) -> dict:
+    """Decisiones del equipo: una sola vez por texto y en orden fijo.
+
+    - terminada: ya la hizo (no se repite; puede ver su resultado).
+    - en_curso: la empezó y no la ha terminado (puede continuar).
+    - pendiente: nunca la empezó o la abandonó. Bloqueada si falta terminar una anterior.
+    """
+    if fila["actividad_terminada_id"] is not None:
+        estado, actividad = "terminada", fila["actividad_terminada_id"]
+    elif fila["estado"] == "en_curso":
+        estado, actividad = "en_curso", fila["actividad_id"]
+    else:
+        estado, actividad = "pendiente", None
+    resultado = None
+    if estado == "terminada":
+        resultado = {k: float(fila[f"resultado_{k}"] or 0) for k in ("macro", "super", "micro")}
+        resultado["puntos"] = fila["puntos_ganados"]
+    return {"texto_id": fila["texto_id"], "titulo": fila["titulo"], "fuente": fila["fuente"],
+            "tipo": fila["tipo"], "activado_en": fila["activado_en"], "estado": estado,
+            "actividad_id": actividad, "bloqueada": estado == "pendiente" and not anteriores_hechas,
+            "resultado": resultado}
+
+
+async def mis_actividades(conn: AsyncConnection, estudiante_id: int) -> list[dict]:
+    salida, anteriores_hechas = [], True
+    for fila in await varios(conn, SQL_MIS_ACTIVIDADES, {"estudiante": estudiante_id}):
+        item = _estado_para_el_estudiante(fila, anteriores_hechas)
+        salida.append(item)
+        anteriores_hechas = anteriores_hechas and item["estado"] == "terminada"
+    return salida
+
+
+async def abrir_propia(conn: AsyncConnection, actor: Actor, texto_id: int) -> dict:
+    """El estudiante abre (o retoma) su actividad con un texto activo de su curso."""
+    lista = await mis_actividades(conn, actor.estudiante_id)
+    item = next((a for a in lista if a["texto_id"] == texto_id), None)
+    if item is None:
+        raise NoEncontrado("El texto")
+    if item["estado"] == "terminada":
+        raise Conflicto("Ya terminaste esta actividad. Puedes ver tu resultado.")
+    if item["bloqueada"]:
+        antes = next(a for a in lista if a["estado"] != "terminada")
+        raise Conflicto(f"Primero termina «{antes['titulo']}».")
+    return await actividades_service.abrir(conn, actor, actor.estudiante_id, texto_id)

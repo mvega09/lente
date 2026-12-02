@@ -26,6 +26,17 @@ class UsuarioSesion(BaseModel):
     estudiante_id: int | None = None
 
 
+class Actor(BaseModel):
+    """Quién trabaja con una actividad: el profesor (modo aula, sus cursos) o el
+    estudiante con su propia cuenta (solo sus actividades). Uno de los dos va vacío."""
+
+    profesor_id: int | None = None
+    estudiante_id: int | None = None
+
+    def params(self) -> dict:
+        return {"profesor": self.profesor_id, "estudiante": self.estudiante_id}
+
+
 class TokenSalida(BaseModel):
     access_token: str
     token_type: str = "bearer"

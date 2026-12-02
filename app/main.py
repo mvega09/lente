@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core import errores
 from app.core.db import abrir_pool, cerrar_pool
-from app.routers import actividades, admin, auth, cursos, salud, seguimiento, textos
+from app.routers import actividades, admin, auth, cursos, estudiantes, salud, seguimiento, textos
 
 
 @asynccontextmanager
@@ -44,6 +44,7 @@ errores.registrar(app)
 app.include_router(salud.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(estudiantes.router)   # antes que cursos: /estudiantes/yo
 app.include_router(cursos.router)
 app.include_router(textos.router)
 app.include_router(actividades.router)

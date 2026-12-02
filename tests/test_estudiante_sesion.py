@@ -109,11 +109,15 @@ def test_otros_roles_no_pasan_por_la_dependencia_de_estudiante(u):
 ABIERTAS = {("POST", "/auth/login"), ("GET", "/auth/yo"), ("POST", "/auth/cambiar-clave"),
             ("GET", "/salud"), ("GET", "/")}
 # Desde el contrato OpenAPI: en FastAPI 0.163 los routers incluidos no aparecen uno a uno en app.routes
-RUTAS = sorted({(m.upper(), ruta) for ruta, ops in app.openapi()["paths"].items() for m in ops} - ABIERTAS)
+# Fase 2: el estudiante con su cuenta usa sus actividades y su perfil (con control de dueño,
+# probado en test_estudiante_actividades.py); todo lo demás le está prohibido.
+DEL_ESTUDIANTE = ("/actividades", "/estudiantes/yo")
+RUTAS = sorted({(m.upper(), ruta) for ruta, ops in app.openapi()["paths"].items() for m in ops
+                if not ruta.startswith(DEL_ESTUDIANTE)} - ABIERTAS)
 
 
 def test_el_inventario_cubre_las_rutas_de_profesor_y_administrador():
-    assert len(RUTAS) >= 60
+    assert len(RUTAS) >= 50
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), RUTAS, ids=[f"{m} {r}" for m, r in RUTAS])

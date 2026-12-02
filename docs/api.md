@@ -81,6 +81,13 @@ pide algo de otro profesor recibe **404** (RNF-05).
 | `POST` | `/estudiantes/{estudiante_id}/clave` | Restablecer la clave del estudiante y desbloquear su cuenta (clave temporal nueva) |
 | `POST` | `/estudiantes/{estudiante_id}/cuenta` | Crear la cuenta del estudiante (usuario y clave temporal, que se muestra una sola vez) |
 
+### Estudiante
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/estudiantes/yo` | Mi perfil: nombre, curso, puntos, nivel y racha |
+| `GET` | `/estudiantes/yo/actividades` | Mis actividades: los textos activos en mi curso, en orden, con su estado |
+
 ### Salud
 
 | Método | Ruta | Descripción |

@@ -8,7 +8,8 @@ from app.schemas.textos import TipoPalabra
 
 
 class ActividadNueva(BaseModel):
-    estudiante_id: int
+    # El profesor indica el estudiante; el estudiante con su cuenta no lo envía (sale del token)
+    estudiante_id: int | None = None
     texto_id: int
 
 

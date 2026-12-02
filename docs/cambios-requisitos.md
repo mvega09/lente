@@ -24,3 +24,14 @@ profesor.
   fácil de dictar (p. ej. `rana-nube-47`, sin 0 ni 1) y el profesor la restablece si hace falta.
 - La sesión del estudiante dura **2 horas** (la del profesor, 8): los equipos de la sala son
   compartidos.
+
+## «Mis actividades» del estudiante (Fase 2)
+
+| Requisito | Decía (v1.1) | Dice ahora |
+|---|---|---|
+| RF-10 a RF-17 Actividad | La abre el profesor en modo aula | También la abre **el estudiante con su cuenta**, desde «Mis actividades», con las mismas reglas: secuencia macro → super → micro → resultado (RF-15), idea principal oculta hasta responder (RF-10), envíos sin duplicados (RNF-03). El modo aula se mantiene |
+| RF-15 Secuencia | Dentro de una actividad | Además, **entre actividades**: el estudiante hace los textos en el orden en que el profesor los activó |
+| RF-17 Repetición | El profesor podía abrir otro intento | El estudiante con su cuenta **no repite** un texto que ya terminó (sí puede ver su resultado). El profesor aún puede abrir otro intento en modo aula |
+
+**Decisiones del equipo (1 de diciembre de 2026):** una sola vez por texto, orden fijo y sin
+fecha límite (en el piloto las actividades se hacen en clase, el mismo día).
