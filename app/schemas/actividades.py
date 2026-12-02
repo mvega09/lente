@@ -64,7 +64,9 @@ class EstadoMacro(BaseModel):
     faltantes: str | None = None
     explicacion: str | None = None
     cita: str | None = None
-    idea_principal: str | None = Field(default=None, description="Solo se revela después de la revisión (RF-10)")
+    idea_principal: str | None = Field(default=None, description="Se revela después de responder: con la revisión o al seguir sin ella (RF-10)")
+    puede_seguir: bool = Field(default=False, description="La revisión tarda más de segundos_para_seguir: el estudiante puede pasar al paso 2 sin ella")
+    sin_revisar: bool = Field(default=False, description="La IA no pudo revisarla: sin veredicto ni nota; se reintentará más tarde")
 
 
 class RespuestaPregunta(_Envio):
@@ -121,7 +123,10 @@ class NivelResultado(BaseModel):
     logrado: bool
 
 
-class ResultadoMacro(NivelResultado):
+class ResultadoMacro(BaseModel):
+    resultado: float | None = Field(description="0 a 1; vacío si la idea aún está sin revisar")
+    logrado: bool
+    sin_revisar: bool = Field(default=False, description="La IA aún no la revisa: el resultado y sus puntos llegan después")
     tu_respuesta: str
     veredicto: str | None
     faltantes: str | None

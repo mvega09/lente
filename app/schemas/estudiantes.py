@@ -20,7 +20,7 @@ class MiPerfil(BaseModel):
 
 
 class MiResultado(BaseModel):
-    macro: float
+    macro: float | None = Field(description="Vacío si la idea principal aún está sin revisar")
     super: float
     micro: float
     puntos: int

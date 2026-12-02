@@ -37,3 +37,27 @@ def test_formato_revision_idea():
 
 def test_dependencia_existe():
     assert callable(usuario_actual)
+
+
+def test_salud_no_revela_versiones(cliente):
+    r = cliente.get("/salud")
+    assert r.status_code == 200
+    assert r.json() == {"api": "ok", "base_de_datos": "ok"}
+
+
+def test_docs_se_apagan_en_produccion(monkeypatch):
+    """Con DOCS_PUBLICAS=false no hay /docs, /redoc ni /openapi.json (y / no los anuncia)."""
+    from fastapi import FastAPI
+
+    import app.main as principal
+    from app.core.config import Settings
+
+    monkeypatch.setenv("DOCS_PUBLICAS", "false")
+    assert Settings().docs_publicas is False
+    apagada = TestClient(FastAPI(**principal.opciones_docs(False)))
+    for ruta in ("/docs", "/redoc", "/openapi.json"):
+        assert apagada.get(ruta).status_code == 404, ruta
+    monkeypatch.setattr(principal.settings, "docs_publicas", False)
+    assert "docs" not in cliente.get("/").json()
+    # Por defecto (desarrollo) siguen disponibles
+    assert cliente.get("/openapi.json").status_code == 200

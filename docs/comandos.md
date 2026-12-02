@@ -249,6 +249,28 @@ cd /tmp && sudo -u postgres psql -d lente
 
 Dentro: `\dt lente.*` lista las tablas, `\x` alterna la vista vertical y `\q` sale.
 
+### 🔧 Aplicar una migración (ejemplo: la 004 de la Fase 4)
+
+Primero se copia el archivo desde la VM-APP (donde está el código) y luego se aplica. Va en
+una transacción: si algo falla, no cambia nada. Hacerlo **fuera de clase**.
+
+```bash
+scp useria@10.60.14.182:/home/useria/lente/db/migraciones/004_revision_sin_revisar.sql /tmp/
+cd /tmp && sudo -u postgres psql -d lente -v ON_ERROR_STOP=1 -f 004_revision_sin_revisar.sql
+```
+
+Debe terminar en `COMMIT`. Después, en la VM-APP: `sudo systemctl restart lente-api lente-worker@{1..4}`.
+
+### Ideas principales sin revisar (Fase 4)
+
+```bash
+cd /tmp && sudo -u postgres psql -d lente <<'SQL'
+SELECT estado_ia, count(*) FROM lente.respuestas WHERE nivel = 'macro' GROUP BY 1 ORDER BY 1;
+SQL
+```
+
+`fallida` = sin revisar: el worker las vuelve a pedir cada 10 min (hasta 3 veces).
+
 ---
 
 ## Desde el PC, sin entrar a la VM

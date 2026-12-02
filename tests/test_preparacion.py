@@ -46,3 +46,24 @@ def test_descarta_preguntas_con_correcta_invalida():
     p = _preguntas(n=1)[0]
     p.correcta = 4                                 # solo hay 3 opciones
     assert ia_worker.mezclar_opciones([p], semilla=1) == []
+
+
+def test_medir_dificultad_de_las_opciones():
+    from types import SimpleNamespace as P
+
+    from scripts.evaluar_preparacion import medir_preguntas
+    cuerpo = "Los vecinos denunciaron ruido. La alcaldía respondió al final que el festival tenía permisos."
+    faciles = [P(pregunta="¿Quién abre la noticia?", correcta=1,
+                 opciones=["Los vecinos que denunciaron el ruido del festival", "Un payaso", "Nadie"])]
+    dificiles = [P(pregunta="¿Quién abre la noticia?", correcta=2,
+                   opciones=["La alcaldía", "Los vecinos", "Los organizadores del festival"])]
+    f, d = medir_preguntas(faciles, cuerpo), medir_preguntas(dificiles, cuerpo)
+    assert f["distractores_anclados_en_el_texto"] == "0/2" and f["correcta_es_la_mas_larga"] == "1/1"
+    assert d["distractores_anclados_en_el_texto"] == "2/2" and d["correcta_es_la_mas_larga"] == "0/1"
+
+
+def test_prompt_pide_distractores_creibles():
+    from worker import prompts
+    texto = prompts.mensajes_preparar_texto("Título", "Cuerpo de la noticia.")[-1]["content"]
+    assert "opciones incorrectas deben ser CREÍBLES" in texto
+    assert "la correcta NO debe ser la más larga" in texto

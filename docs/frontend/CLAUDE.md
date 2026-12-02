@@ -45,7 +45,10 @@ existe y no se modifica desde aquí.
 - Todo es JSON. Fechas en ISO 8601 con zona horaria. Ids enteros.
 - CORS: el backend solo acepta orígenes registrados. Si una petición falla por CORS, pide al
   equipo de backend que agregue la dirección del frontend; no lo resuelvas desde aquí.
-- `GET /salud` responde sin sesión y sirve para mostrar si el servidor está disponible.
+- `GET /salud` responde sin sesión (`{"api": "ok", "base_de_datos": "ok"}`) y sirve para mostrar
+  si el servidor está disponible.
+- Desde internet (`lente.interlabit.net/api/docs`) la documentación está **bloqueada** en nginx
+  (`deploy/nginx-lente.conf`): consulta el contrato en la VM-APP (red interna) o en `docs/api.md`.
 
 ## Sesión
 
@@ -167,6 +170,15 @@ El orden es obligatorio: macro → super → micro → resultado. Un paso fuera 
    lento o que la IA falló. Al terminar llegan `veredicto` (`coincide`, `coincide_en_parte`,
    `por_mejorar`), `faltantes`, `explicacion` (ya escrita para el estudiante, en «tú»), `cita`
    (fragmento de la noticia: puedes resaltarlo en el texto) e `idea_principal`.
+   - **Fase 4:** si la revisión tarda más de 30 s (ajuste `segundos_para_seguir`) llega
+     `puede_seguir: true` con la `idea_principal`: muestra el botón «Seguir sin la revisión»,
+     que solo vuelve a pedir `GET /actividades/{id}` (el `paso` ya es `super`).
+   - Si la IA no pudo revisarla llega `sin_revisar: true` **sin veredicto**: no la muestres como
+     «por mejorar». Se reintenta sola más tarde.
+   - `terminar` ya no espera a la IA: si la idea sigue sin revisar, el resultado trae
+     `macro.resultado: null` y `macro.sin_revisar: true` (muéstralo como «Pendiente», no 0 %);
+     en «Mis actividades», `resultado.macro: null`. Cuando la revisión llega, el resultado y los
+     puntos se completan solos.
 4. **Super:** `GET /actividades/{id}` trae `preguntas` (sin la respuesta correcta). Envía
    `POST /actividades/{id}/super` con `{"respuestas": [{"codigo_envio", "pregunta_id",
    "opcion_elegida"}], "enviada_en"}`; las opciones se numeran desde 1.

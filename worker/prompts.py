@@ -56,6 +56,11 @@ def mensajes_preparar_texto(titulo: str, cuerpo: str, instrucciones: str | None 
             "4. preguntas: 3 o 4 preguntas sobre la SUPERESTRUCTURA (qué aparece primero, qué fuente tiene "
             "más espacio, qué se omite, qué queda al final, qué destaca el titular). 3 opciones cada una y "
             "una sola correcta según el texto. dificultad: 1 literal, 2 inferencia, 3 crítica.\n"
+            "   - Las 2 opciones incorrectas deben ser CREÍBLES: nombran hechos, personas, cifras o fuentes que "
+            "SÍ aparecen en la noticia, pero responden mal la pregunta (por ejemplo, la fuente que habla al "
+            "final cuando se pregunta cuál abre la noticia). Nada absurdo, inventado ni ajeno al texto.\n"
+            "   - Las 3 opciones con largo y estilo parecidos: la correcta NO debe ser la más larga ni la más "
+            "detallada. Sin «todas las anteriores» ni «ninguna».\n"
             "5. palabras_cargadas: de 3 a 8 palabras o expresiones con CARGA VALORATIVA O EMOCIONAL: las que "
             "juzgan, exageran, alarman o buscan provocar una emoción en vez de solo informar. Prueba: si una "
             "palabra neutra diría lo mismo sin juzgar, la original tiene carga (invadieron frente a llegaron, "
@@ -87,6 +92,9 @@ def mensajes_analizar_animo(respuesta_abierta: str | None, macro, super_, micro,
                      f"{PASOS.get(paso or '', 'un paso intermedio')}.\n")
     else:
         situacion = "El estudiante terminó la actividad.\n"
+        if macro is None:
+            # Fase 4: la IA aún no revisó su idea; vacío aquí NO significa que no la hizo
+            macro = "sin revisar (sí la escribió; no la tengas en cuenta)"
     return [
         {"role": "system", "content": SISTEMA},
         {"role": "user", "content": (

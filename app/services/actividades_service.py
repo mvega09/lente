@@ -103,7 +103,8 @@ SQL_MACRO = """
 SELECT r.texto, r.estado_ia, r.veredicto_ia, r.faltantes_ia, r.explicacion_ia, r.cita_ia, r.cita_valida,
        t.idea_principal,
        extract(epoch FROM now() - r.recibida_en)::int AS segundos_esperando,
-       coalesce((lente.ajuste('ia_tiempo_maximo_seg', s.curso_id))::int, 15) AS tiempo_maximo
+       coalesce((lente.ajuste('ia_tiempo_maximo_seg', s.curso_id))::int, 15) AS tiempo_maximo,
+       coalesce((lente.ajuste('segundos_para_seguir', s.curso_id))::int, 30) AS segundos_para_seguir
   FROM lente.respuestas r
   JOIN lente.actividades a ON a.id = r.actividad_id
   JOIN lente.textos t ON t.id = a.texto_id
@@ -252,11 +253,21 @@ async def estado_macro(conn: AsyncConnection, quien: Quien, actividad_id: int) -
         raise NoEncontrado("La idea principal de esta actividad")
     analizando = r["estado_ia"] in ("pendiente", "procesando")
     salida = {"estado_ia": r["estado_ia"], "analizando": analizando}
-    if analizando and (r.get("segundos_esperando") or 0) > (r.get("tiempo_maximo") or 15):
+    esperando = r.get("segundos_esperando") or 0
+    if analizando and esperando > (r.get("tiempo_maximo") or 15):
         # RNF-01: si se pasa del tiempo máximo se informa al estudiante y la cola reintenta
         salida["mensaje"] = "La revisión está tardando más de lo normal. Seguimos intentando; no se perdió tu respuesta."
+    if analizando and esperando >= (r.get("segundos_para_seguir") or 30):
+        # Fase 4: el estudiante no se queda bloqueado; ve la idea principal y sigue (la
+        # revisión llega después y completa su resultado)
+        salida |= {"puede_seguir": True, "idea_principal": r["idea_principal"],
+                   "mensaje": "La revisión está tardando. Puedes seguir sin ella: te mostramos la idea "
+                              "principal del texto y verás la revisión de tu idea en el resultado."}
     if r["estado_ia"] == "fallida":
-        salida["mensaje"] = "No pudimos revisar tu idea con la IA. Compárala con la idea principal del texto."
+        # Sin veredicto: un fallo de la IA no es una respuesta mala (se reintenta más tarde)
+        salida["sin_revisar"] = True
+        salida["mensaje"] = ("No pudimos revisar tu idea en este momento; la revisaremos más tarde. "
+                             "Mientras tanto, compárala con la idea principal del texto.")
     if not analizando:
         # Si la cita no existe en el texto, la base ya dejó explicación y cita vacías (RNF-04)
         salida |= {"veredicto": r["veredicto_ia"], "faltantes": r["faltantes_ia"],
@@ -335,7 +346,8 @@ async def terminar(conn: AsyncConnection, quien: Quien, actividad_id: int) -> di
         _exigir_paso(act, "micro")
         if not await varios(conn, SQL_MICRO, {"actividad": actividad_id}):
             raise Conflicto("Marca al menos una palabra o expresión antes de terminar")
-        await uno(conn, SQL_TERMINAR, {"actividad": actividad_id})   # 409 si la IA aún revisa la macro
+        # Si la IA aún no revisa la idea, queda sin revisar y se completa cuando llegue
+        await uno(conn, SQL_TERMINAR, {"actividad": actividad_id})
     return await resultado(conn, quien, actividad_id)
 
 
@@ -364,7 +376,9 @@ def analizar_micro(palabras: list[dict], marcas: list[dict]) -> tuple[list[dict]
 
 def recomendaciones(res: dict, minimo: float, consejos: dict, faltantes: str | None) -> list[str]:
     salida = []
-    if res["macro"] < minimo:
+    if res["macro"] is None:
+        salida.append("Tu idea principal aún no se ha revisado. Cuando la IA la revise, verás aquí su resultado.")
+    elif res["macro"] < minimo:
         if faltantes:
             salida.append(f"En la idea principal te faltó: {faltantes}")
         if consejos.get("consejo_macro"):
@@ -390,7 +404,8 @@ async def resultado(conn: AsyncConnection, quien: Quien, actividad_id: int) -> d
     logros = await varios(conn, SQL_LOGROS_NUEVOS, {"estudiante": act["estudiante_id"],
                                                     "desde": act["iniciada_en"]})
 
-    res = {k: float(act[f"resultado_{k}"] or 0) for k in ("macro", "super", "micro")}
+    res = {k: float(act[f"resultado_{k}"] or 0) for k in ("super", "micro")}
+    res["macro"] = None if act["resultado_macro"] is None else float(act["resultado_macro"])
     aciertos, omisiones, neutras = analizar_micro(palabras, marcas)
     return {
         "actividad_id": actividad_id,
@@ -398,7 +413,8 @@ async def resultado(conn: AsyncConnection, quien: Quien, actividad_id: int) -> d
         "puntos_ganados": act["puntos_ganados"],
         "instruccion": instruccion(act["nivel_escolar"], "resultado"),
         "macro": {
-            "resultado": res["macro"], "logrado": res["macro"] >= minimo,
+            "resultado": res["macro"], "logrado": res["macro"] is not None and res["macro"] >= minimo,
+            "sin_revisar": res["macro"] is None,
             "tu_respuesta": macro["texto"], "veredicto": macro["veredicto_ia"],
             "faltantes": macro["faltantes_ia"], "explicacion": macro["explicacion_ia"],
             "cita": macro["cita_ia"], "idea_principal": macro["idea_principal"],

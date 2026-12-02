@@ -1,7 +1,7 @@
 """Punto de entrada de la API de LENTE.
 
 Desarrollo:  uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-Documentación interactiva: http://<ip>:8000/docs
+Documentación interactiva: http://<ip>:8000/docs (se apaga con DOCS_PUBLICAS=false)
 """
 
 from contextlib import asynccontextmanager
@@ -24,11 +24,19 @@ async def lifespan(_: FastAPI):
 
 settings = get_settings()
 
+
+def opciones_docs(publicas: bool) -> dict:
+    """Documentación interactiva: en producción (internet) se apaga con DOCS_PUBLICAS=false."""
+    return {"docs_url": "/docs" if publicas else None, "redoc_url": "/redoc" if publicas else None,
+            "openapi_url": "/openapi.json" if publicas else None}
+
+
 app = FastAPI(
     title=settings.app_nombre,
     version="0.1.0",
     description="Backend de LENTE: análisis crítico del discurso (Van Dijk) asistido por IA.",
     lifespan=lifespan,
+    **opciones_docs(settings.docs_publicas),
 )
 
 app.add_middleware(
@@ -53,4 +61,5 @@ app.include_router(seguimiento.router)
 
 @app.get("/", tags=["salud"], summary="Información básica de la API")
 def raiz() -> dict:
-    return {"app": settings.app_nombre, "version": app.version, "docs": "/docs"}
+    info = {"app": settings.app_nombre, "version": app.version}
+    return info | {"docs": "/docs"} if settings.docs_publicas else info

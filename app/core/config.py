@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     jwt_minutos_estudiante: int = 120
 
     cors_origenes: list[str] = ["http://localhost:3000"]
+    # La documentación interactiva (/docs, /redoc, /openapi.json) describe todas las rutas:
+    # en producción, expuesta a internet, se apaga con DOCS_PUBLICAS=false en el .env
+    docs_publicas: bool = True
 
     # Ollama
     ollama_url: str = "http://localhost:11434"

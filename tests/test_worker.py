@@ -96,3 +96,17 @@ def test_mantenimiento_no_detiene_el_worker_sin_migracion():
 
 def test_validacion_queda_siempre_cargada_por_defecto():
     assert ia_worker.settings.ollama_keep_alive_validacion.startswith("-")
+
+
+def test_animo_no_confunde_idea_sin_revisar_con_no_hecha():
+    sin_revisar = prompts.mensajes_analizar_animo("mi idea", None, 1, 0.5, 300)[-1]["content"]
+    assert "macro=sin revisar" in sin_revisar and "macro=None" not in sin_revisar
+    abandonada = prompts.mensajes_analizar_animo(None, None, None, None, 60, True, "macro")[-1]["content"]
+    assert "macro=None" in abandonada          # abandonó: vacío sí es «no lo hizo»
+
+
+def test_reintentar_revisiones_no_detiene_el_worker():
+    import psycopg
+    assert ia_worker.reintentar_revisiones(_ConexionMantenimiento(n=3)) == 3
+    assert ia_worker.reintentar_revisiones(_ConexionMantenimiento(psycopg.errors.UndefinedFunction("no existe"))) == 0
+    assert ia_worker.reintentar_revisiones(_ConexionMantenimiento(psycopg.OperationalError("caída"))) == 0

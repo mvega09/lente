@@ -176,7 +176,9 @@ def _estado_para_el_estudiante(fila: dict, anteriores_hechas: bool) -> dict:
         estado, actividad = "pendiente", None
     resultado = None
     if estado == "terminada":
-        resultado = {k: float(fila[f"resultado_{k}"] or 0) for k in ("macro", "super", "micro")}
+        resultado = {k: float(fila[f"resultado_{k}"] or 0) for k in ("super", "micro")}
+        # La idea sin revisar queda vacía (no es un 0): la IA la completa después
+        resultado["macro"] = None if fila["resultado_macro"] is None else float(fila["resultado_macro"])
         resultado["puntos"] = fila["puntos_ganados"]
     return {"texto_id": fila["texto_id"], "titulo": fila["titulo"], "fuente": fila["fuente"],
             "tipo": fila["tipo"], "activado_en": fila["activado_en"], "estado": estado,

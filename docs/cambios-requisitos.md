@@ -47,3 +47,16 @@ fecha límite (en el piloto las actividades se hacen en clase, el mismo día).
 **Decisiones del equipo (1 de diciembre de 2026):** usuario = primer nombre + primer apellido
 (con número si se repite, p. ej. `ana.duque2`); clave de dos palabras y dos dígitos; sin cambio
 obligatorio en el primer ingreso; en LENTE no queda ninguna copia legible de las claves.
+
+## Ajustes indispensables para el piloto (Fase 4 · migración 004)
+
+| Requisito | Decía (v1.1) | Dice ahora |
+|---|---|---|
+| RF-10 / RNF-01 Revisión de la idea | Si la IA falla, se muestra solo la idea principal aprobada (la base la dejaba como «por mejorar») | Si la IA falla, la idea queda **sin revisar**: sin veredicto, sin nota y fuera de los promedios y del ánimo. Se vuelve a pedir sola cada 10 min (hasta 3 veces), detrás de los estudiantes que esperan. Cuando llega, se completa el resultado y se suman sus puntos |
+| RF-10 / RF-15 Espera | El estudiante espera la revisión para seguir | Si tarda más de **30 s** (ajuste `segundos_para_seguir`), puede **«Seguir sin la revisión»**: ve la idea principal y pasa al paso 2; la revisión llega a su resultado |
+| RNF-01 Rendimiento | — | La VM-IA (solo CPU) prepara **una noticia a la vez** y solo cuando no hay revisiones de estudiantes en la fila |
+| RF-09 Preguntas de organización | 3 opciones, una correcta | Se le pide a la IA que las incorrectas sean **creíbles** (hechos o fuentes reales del texto que responden mal) y de largo parecido a la correcta. En la prueba (3 textos, 12 preguntas) las incorrectas salieron del texto en 22 de 24 casos, pero la correcta siguió siendo a veces la más larga (5 de 12): **el profesor lo revisa** al aprobar el texto |
+| RNF-05 Seguridad | — | En internet: `/api/docs`, `/api/redoc` y `/api/openapi.json` bloqueados en nginx (en la red interna siguen en `10.60.14.182:8000/docs`; `DOCS_PUBLICAS=false` los apaga del todo) y `/salud` sin versión de PostgreSQL ni usuario de la base |
+
+**Datos del estudio:** la migración corrige las ideas que habían quedado «por mejorar» por un
+fallo de la IA (pasan a sin revisar y se vuelven a revisar). Los puntos ya entregados no se quitan.

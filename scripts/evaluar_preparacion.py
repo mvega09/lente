@@ -4,13 +4,20 @@ Corre el mismo prompt, modelo y validación que el worker y muestra el tiempo, l
 palabras cargadas propuestas con su tipo y, si existe una anotación de referencia
 (scripts/referencia_palabras.json), la precisión y la cobertura frente a ella.
 
+También mide qué tan difíciles son las opciones de las preguntas de organización
+(Fase 4): cuántas opciones incorrectas se apoyan en el texto (mencionan algo que sí
+aparece en la noticia, así que no se descartan a simple vista) y cuántas veces la
+correcta es la más larga (una pista que los estudiantes aprenden a usar).
+
     python -m scripts.evaluar_preparacion --textos 6 7
 """
 
 import argparse
 import json
 import pathlib
+import re
 import time
+import unicodedata
 from collections import Counter
 
 import psycopg
@@ -25,6 +32,32 @@ REFERENCIA = pathlib.Path(__file__).with_name("referencia_palabras.json")
 
 def _norm(t: str) -> str:
     return " ".join(t.lower().split())
+
+
+def _palabras(t: str) -> set[str]:
+    """Palabras con contenido (5 letras o más), sin tildes."""
+    t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
+    return {w for w in re.findall(r"[a-zñ]+", t) if len(w) >= 5}
+
+
+def medir_preguntas(preguntas, cuerpo: str) -> dict:
+    """Dificultad de las opciones: distractores apoyados en el texto y correcta más larga."""
+    del_texto = _palabras(cuerpo)
+    anclados = total = mas_larga = 0
+    for p in preguntas:
+        if not 1 <= p.correcta <= len(p.opciones):
+            continue
+        correcta = p.opciones[p.correcta - 1]
+        otras = [o for i, o in enumerate(p.opciones) if i != p.correcta - 1]
+        propias = _palabras(p.pregunta)
+        anclados += sum(bool((_palabras(o) - propias) & del_texto) for o in otras)
+        total += len(otras)
+        mas_larga += all(len(correcta.split()) > len(o.split()) for o in otras)
+    n = len(preguntas)
+    return {"distractores_anclados_en_el_texto": f"{anclados}/{total}",
+            "correcta_es_la_mas_larga": f"{mas_larga}/{n}",
+            "opciones": [{"pregunta": p.pregunta, "correcta": p.opciones[p.correcta - 1] if 1 <= p.correcta <= len(p.opciones) else None,
+                          "otras": [o for i, o in enumerate(p.opciones) if i != p.correcta - 1]} for p in preguntas]}
 
 
 def evaluar(texto: dict, modelo: str, referencia: dict | None) -> dict:
@@ -46,7 +79,7 @@ def evaluar(texto: dict, modelo: str, referencia: dict | None) -> dict:
         "por_tipo": dict(Counter(p["tipo"] for p in palabras)),
         "palabras": [(p["palabra"], p["tipo"]) for p in palabras],
         "preguntas": len(prep.preguntas), "idea_principal": prep.idea_principal,
-    }
+    } | medir_preguntas(prep.preguntas, texto["cuerpo"])
     if referencia:
         esperadas = {_norm(k): v for k, v in referencia.items()}
         encontradas = [p for p in palabras if _norm(p["palabra"]) in esperadas

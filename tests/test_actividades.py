@@ -59,7 +59,7 @@ def test_vista_no_expone_la_opcion_correcta(cliente, monkeypatch):
 def test_aviso_cuando_la_revision_tarda():
     fila = {"texto": "x", "estado_ia": "procesando", "veredicto_ia": None, "faltantes_ia": None,
             "explicacion_ia": None, "cita_ia": None, "cita_valida": None, "idea_principal": "R",
-            "segundos_esperando": 40, "tiempo_maximo": 15}
+            "segundos_esperando": 20, "tiempo_maximo": 15}   # pasó el máximo, aún no los 30 s para seguir
     salida = asyncio.run(svc.estado_macro(ConexionFalsa(fila), 7, 10))
     assert "tardando" in salida["mensaje"] and "idea_principal" not in salida
     rapida = asyncio.run(svc.estado_macro(ConexionFalsa(fila | {"segundos_esperando": 5}), 7, 10))
@@ -145,3 +145,54 @@ def test_terminar_exige_al_menos_una_marca():
     conn = ConexionFalsa(act(paso="micro"), [])
     with pytest.raises(Conflicto, match="al menos una"):
         asyncio.run(svc.terminar(conn, 7, 10))
+
+
+# ---------------------------------------------------------------- Fase 4: sin revisar y seguir sin la revisión
+
+def _macro(**cambios):
+    base = {"texto": "mi idea", "estado_ia": "procesando", "veredicto_ia": None, "faltantes_ia": None,
+            "explicacion_ia": None, "cita_ia": None, "cita_valida": None, "idea_principal": "La idea aprobada",
+            "segundos_esperando": 5, "tiempo_maximo": 15, "segundos_para_seguir": 30}
+    return base | cambios
+
+
+def test_al_principio_espera_y_no_revela_la_idea():
+    salida = asyncio.run(svc.estado_macro(ConexionFalsa(_macro()), 7, 10))
+    assert salida["analizando"] and not salida.get("puede_seguir")
+    assert "idea_principal" not in salida
+
+
+def test_despues_de_30_s_puede_seguir_sin_la_revision():
+    salida = asyncio.run(svc.estado_macro(ConexionFalsa(_macro(segundos_esperando=31)), 7, 10))
+    assert salida["analizando"] and salida["puede_seguir"]
+    assert salida["idea_principal"] == "La idea aprobada"
+    assert "Puedes seguir sin ella" in salida["mensaje"]
+
+
+def test_el_tiempo_para_seguir_es_un_ajuste():
+    salida = asyncio.run(svc.estado_macro(ConexionFalsa(_macro(segundos_esperando=31, segundos_para_seguir=60)), 7, 10))
+    assert not salida.get("puede_seguir")
+
+
+def test_revision_fallida_queda_sin_revisar_sin_veredicto():
+    salida = asyncio.run(svc.estado_macro(ConexionFalsa(_macro(estado_ia="fallida")), 7, 10))
+    assert salida["sin_revisar"] and salida["veredicto"] is None
+    assert salida["idea_principal"] == "La idea aprobada"
+    assert "la revisaremos más tarde" in salida["mensaje"]
+
+
+def test_recomendaciones_con_idea_sin_revisar():
+    consejos = {"consejo_macro": "Busca el quién.", "consejo_super": None, "consejo_micro": None}
+    rec = svc.recomendaciones({"macro": None, "super": 1, "micro": 1}, 0.6, consejos, None)
+    assert rec == ["Tu idea principal aún no se ha revisado. Cuando la IA la revise, verás aquí su resultado."]
+
+
+def test_resultado_con_idea_sin_revisar_no_es_un_cero():
+    terminada = act(estado="terminada", paso="resultado", resultado_macro=None, resultado_super=1,
+                    resultado_micro=0.5, puntos_ganados=35)
+    conn = ConexionFalsa(terminada, _macro(estado_ia="fallida"), [], [], [],
+                         {"consejo_macro": None, "consejo_super": None, "consejo_micro": None},
+                         {"minimo": 0.6}, [])
+    r = asyncio.run(svc.resultado(conn, 7, 10))
+    assert r["macro"]["resultado"] is None and r["macro"]["sin_revisar"] and not r["macro"]["logrado"]
+    assert r["super"]["resultado"] == 1

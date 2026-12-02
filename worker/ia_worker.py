@@ -294,6 +294,21 @@ def mantenimiento(conn: psycopg.Connection) -> int:
     return n
 
 
+def reintentar_revisiones(conn: psycopg.Connection) -> int:
+    """Vuelve a pedir las revisiones de la idea que fallaron (Fase 4). Nunca detiene al worker."""
+    try:
+        n = conn.execute("SELECT reintentar_revisiones_fallidas() AS n").fetchone()["n"]
+    except psycopg.errors.UndefinedFunction:
+        log.warning("La base aún no tiene reintentar_revisiones_fallidas(): aplique db/migraciones/004")
+        return 0
+    except psycopg.Error as e:
+        log.warning("No se pudieron reintentar las revisiones fallidas: %s", e)
+        return 0
+    if n:
+        log.info("%d revisión(es) de idea fallidas se vuelven a pedir", n)
+    return n
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     signal.signal(signal.SIGTERM, _pedir_detener)
@@ -309,6 +324,7 @@ def main() -> None:
                 while not _detener:
                     if time.monotonic() - ultimo_mantenimiento > settings.mantenimiento_cada_s:
                         mantenimiento(conn)
+                        reintentar_revisiones(conn)
                         ultimo_mantenimiento = time.monotonic()
                     if not procesar_siguiente(conn):
                         # Si Ollama se reinició, el modelo vuelve a cargarse antes del próximo estudiante
