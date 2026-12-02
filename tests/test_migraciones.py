@@ -81,3 +81,18 @@ def test_micro_cuenta_palabras_cargadas_distintas_no_marcas():
     # pglast no admite funciones con esquema, como lente.normalizar)
     consulta = re.search(r"SELECT count\(DISTINCT p\.id\) INTO aciertos.*?;", ESQUEMA, re.S).group(0)
     pglast.parse_sql(consulta.replace(" INTO aciertos", ""))
+
+
+def test_migracion_003_coincide_con_schema_y_con_la_base():
+    """Cuentas de estudiantes: Juan la aplico en la base real; el archivo la documenta igual."""
+    sql = (RAIZ / "db" / "migraciones" / "003_cuentas_de_estudiantes.sql").read_text(encoding="utf-8")
+    for f in ("iniciar_sesion", "crear_cuenta_estudiante"):
+        assert _funcion(sql, f) == _funcion(ESQUEMA, f), f
+    assert "estudiante_id bigint" in _funcion(ESQUEMA, "iniciar_sesion")
+    assert "'administrador','profesor','estudiante'" in ESQUEMA
+    assert "usuario_id      bigint      UNIQUE REFERENCES usuarios(id)" in ESQUEMA
+    # Se puede ejecutar varias veces (la base real ya tiene el cambio)
+    assert "ADD COLUMN IF NOT EXISTS usuario_id" in sql and "DROP CONSTRAINT IF EXISTS" in sql
+    assert "DROP FUNCTION IF EXISTS iniciar_sesion(text, text);" in sql
+    # Solo la API puede crear cuentas o iniciar sesion; el worker de IA no
+    assert "FROM PUBLIC" in sql and "TO lente_app" in sql and "lente_ia" not in sql

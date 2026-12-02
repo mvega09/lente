@@ -3,9 +3,10 @@
 from fastapi import APIRouter, status
 
 from app.core.deps import Conn, Profesor
-from app.schemas.cursos import (CursoCambios, CursoNuevo, CursoSalida, EstudianteCambios,
-                                EstudianteNuevo, EstudianteSalida)
+from app.schemas.cursos import (CuentaEstudiante, CursoCambios, CursoNuevo, CursoSalida,
+                                EstudianteCambios, EstudianteNuevo, EstudianteSalida)
 from app.services import cursos_service as svc
+from app.services import estudiantes_service
 
 router = APIRouter(tags=["cursos y estudiantes"])
 
@@ -57,3 +58,16 @@ async def actualizar_estudiante(estudiante_id: int, datos: EstudianteCambios, yo
                summary="Desactivar estudiante (se conserva su historial)")
 async def desactivar_estudiante(estudiante_id: int, yo: Profesor, conn: Conn):
     return await svc.actualizar_estudiante(conn, yo.id, estudiante_id, {"activo": False})
+
+
+@router.post("/estudiantes/{estudiante_id}/cuenta", response_model=CuentaEstudiante,
+             status_code=status.HTTP_201_CREATED,
+             summary="Crear la cuenta del estudiante (usuario y clave temporal, que se muestra una sola vez)")
+async def crear_cuenta_estudiante(estudiante_id: int, yo: Profesor, conn: Conn):
+    return await estudiantes_service.crear_cuenta(conn, yo.id, estudiante_id)
+
+
+@router.post("/estudiantes/{estudiante_id}/clave", response_model=CuentaEstudiante,
+             summary="Restablecer la clave del estudiante y desbloquear su cuenta (clave temporal nueva)")
+async def restablecer_clave_estudiante(estudiante_id: int, yo: Profesor, conn: Conn):
+    return await estudiantes_service.restablecer_clave(conn, yo.id, estudiante_id)

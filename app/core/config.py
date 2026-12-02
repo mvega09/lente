@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     jwt_secreto: str = "solo-para-desarrollo-cambiar-en-el-archivo-env"
     jwt_algoritmo: str = "HS256"
     jwt_minutos: int = 480
+    # Los estudiantes entran en equipos compartidos (sala de sistemas): sesión más corta
+    jwt_minutos_estudiante: int = 120
 
     cors_origenes: list[str] = ["http://localhost:3000"]
 

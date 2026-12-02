@@ -121,7 +121,7 @@ def generar_clave() -> str:
     return "Lente-" + "".join(secrets.choice(_ALFABETO_CLAVE) for _ in range(8))
 
 
-async def _usuario_libre(conn: AsyncConnection, base: str) -> str:
+async def usuario_libre(conn: AsyncConnection, base: str) -> str:
     usados = {f["usuario"] for f in await varios(conn, SQL_USUARIOS_PARECIDOS, {"base": base})}
     if base not in usados:
         return base
@@ -133,7 +133,7 @@ async def _usuario_libre(conn: AsyncConnection, base: str) -> str:
 
 
 async def crear_profesor(conn: AsyncConnection, nombre: str, usuario: str | None, clave: str | None) -> dict:
-    usuario = usuario or await _usuario_libre(conn, proponer_usuario(nombre))
+    usuario = usuario or await usuario_libre(conn, proponer_usuario(nombre))
     generada = None if clave else generar_clave()
     nuevo = await uno(conn, SQL_CREAR_PROFESOR, {"nombre": nombre, "usuario": usuario, "clave": clave or generada})
     return await obtener_profesor(conn, nuevo["id"]) | {"clave_temporal": generada}

@@ -66,17 +66,26 @@ SELECT c.id, %(nombre)s, %(grado)s::smallint
 RETURNING id
 """
 
+# Si el estudiante tiene cuenta, su nombre en lente.usuarios se corrige junto con el de
+# lente.estudiantes (si no, la sesión mostraría el nombre viejo).
 SQL_ACTUALIZAR_ESTUDIANTE = """
-UPDATE lente.estudiantes s
-   SET nombre   = coalesce(%(nombre)s::text, s.nombre),
-       grado    = CASE WHEN %(cambiar_grado)s::boolean THEN %(grado)s::smallint ELSE s.grado END,
-       activo   = coalesce(%(activo)s::boolean, s.activo),
-       curso_id = coalesce(%(curso)s::bigint, s.curso_id)
- WHERE s.id = %(id)s
-   AND s.curso_id IN (SELECT id FROM lente.cursos WHERE profesor_id = %(profesor)s)
-   AND (%(curso)s::bigint IS NULL
-        OR EXISTS (SELECT 1 FROM lente.cursos WHERE id = %(curso)s::bigint AND profesor_id = %(profesor)s))
-RETURNING s.id
+WITH editado AS (
+  UPDATE lente.estudiantes s
+     SET nombre   = coalesce(%(nombre)s::text, s.nombre),
+         grado    = CASE WHEN %(cambiar_grado)s::boolean THEN %(grado)s::smallint ELSE s.grado END,
+         activo   = coalesce(%(activo)s::boolean, s.activo),
+         curso_id = coalesce(%(curso)s::bigint, s.curso_id)
+   WHERE s.id = %(id)s
+     AND s.curso_id IN (SELECT id FROM lente.cursos WHERE profesor_id = %(profesor)s)
+     AND (%(curso)s::bigint IS NULL
+          OR EXISTS (SELECT 1 FROM lente.cursos WHERE id = %(curso)s::bigint AND profesor_id = %(profesor)s))
+  RETURNING s.id, s.nombre, s.usuario_id
+), cuenta AS (
+  UPDATE lente.usuarios u SET nombre = editado.nombre
+    FROM editado
+   WHERE u.id = editado.usuario_id AND u.nombre IS DISTINCT FROM editado.nombre
+)
+SELECT id FROM editado
 """
 
 

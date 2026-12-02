@@ -22,6 +22,8 @@ class UsuarioSesion(BaseModel):
     rol: str
     nombre: str
     debe_cambiar_clave: bool = False
+    # Solo si rol = "estudiante": su id en lente.estudiantes (sale del token, nunca del cliente)
+    estudiante_id: int | None = None
 
 
 class TokenSalida(BaseModel):

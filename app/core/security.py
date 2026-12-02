@@ -19,6 +19,7 @@ _bearer = HTTPBearer(auto_error=False)
 def crear_token(usuario: UsuarioSesion) -> str:
     s = get_settings()
     ahora = datetime.now(timezone.utc)
+    es_estudiante = usuario.rol == "estudiante"
     datos = {
         "sub": str(usuario.id),
         "rol": usuario.rol,
@@ -27,8 +28,10 @@ def crear_token(usuario: UsuarioSesion) -> str:
         # Tras cambiarla, el aviso desaparece al iniciar sesión de nuevo.
         "debe_cambiar_clave": usuario.debe_cambiar_clave,
         "iat": ahora,
-        "exp": ahora + timedelta(minutes=s.jwt_minutos),
+        "exp": ahora + timedelta(minutes=s.jwt_minutos_estudiante if es_estudiante else s.jwt_minutos),
     }
+    if es_estudiante:
+        datos["estudiante_id"] = usuario.estudiante_id
     return jwt.encode(datos, s.jwt_secreto, algorithm=s.jwt_algoritmo)
 
 
@@ -47,8 +50,10 @@ def usuario_actual(
         datos = jwt.decode(cred.credentials, s.jwt_secreto, algorithms=[s.jwt_algoritmo])
     except jwt.PyJWTError:
         raise no_autorizado
+    estudiante_id = datos.get("estudiante_id")
     return UsuarioSesion(id=int(datos["sub"]), rol=datos["rol"], nombre=datos["nombre"],
-                         debe_cambiar_clave=bool(datos.get("debe_cambiar_clave", False)))
+                         debe_cambiar_clave=bool(datos.get("debe_cambiar_clave", False)),
+                         estudiante_id=int(estudiante_id) if estudiante_id is not None else None)
 
 
 def requiere_rol(*roles: str):

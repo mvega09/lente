@@ -10,6 +10,7 @@ from psycopg import AsyncConnection
 from app.core.db import get_conn, uno
 from app.core.security import requiere_rol, usuario_actual
 from app.schemas.auth import UsuarioSesion
+from app.services import estudiantes_service
 from app.services.admin_service import SQL_PROFESOR_A_SUPERVISAR
 
 log = logging.getLogger("lente.api")
@@ -52,3 +53,26 @@ async def profesor_efectivo(
 
 # Rutas del profesor: también las usa el administrador eligiendo un profesor
 Profesor = Annotated[UsuarioSesion, Depends(profesor_efectivo)]
+
+
+async def estudiante_actual(
+    usuario: Annotated[UsuarioSesion, Depends(usuario_actual)],
+    conn: Annotated[AsyncConnection, Depends(get_conn, scope="function")],
+) -> UsuarioSesion:
+    """El estudiante de la sesión (cuentas de estudiantes, migración 003).
+
+    - Su estudiante_id sale SOLO del token: nunca de la ruta ni del cuerpo de la petición.
+    - En cada petición se comprueba que su cuenta y su matrícula sigan activas: si el
+      profesor lo retira, pierde el acceso de inmediato aunque el token no haya vencido.
+    """
+    if usuario.rol != "estudiante" or usuario.estudiante_id is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tiene permiso")
+    if not await estudiantes_service.sigue_activo(conn, usuario.id, usuario.estudiante_id):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="Tu cuenta ya no está activa. Pídele ayuda a tu profesor.",
+                            headers={"WWW-Authenticate": "Bearer"})
+    return usuario
+
+
+# Rutas del estudiante con su propia cuenta
+Estudiante = Annotated[UsuarioSesion, Depends(estudiante_actual)]

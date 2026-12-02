@@ -102,8 +102,8 @@ def test_clave_generada_es_fuerte_y_sin_caracteres_confusos():
 
 def test_usuario_repetido_recibe_numero():
     usados = [{"usuario": "ana.duque"}, {"usuario": "ana.duque2"}]
-    assert asyncio.run(admin_service._usuario_libre(ConexionFalsa(usados), "ana.duque")) == "ana.duque3"
-    assert asyncio.run(admin_service._usuario_libre(ConexionFalsa([]), "ana.duque")) == "ana.duque"
+    assert asyncio.run(admin_service.usuario_libre(ConexionFalsa(usados), "ana.duque")) == "ana.duque3"
+    assert asyncio.run(admin_service.usuario_libre(ConexionFalsa([]), "ana.duque")) == "ana.duque"
 
 
 def test_crear_profesor_sin_usuario_ni_clave(cliente, monkeypatch):

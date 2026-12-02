@@ -8,7 +8,7 @@ from app.services import auth_service
 router = APIRouter(prefix="/auth", tags=["autenticación"])
 
 
-@router.post("/login", response_model=TokenSalida, summary="Inicio de sesión de administrador o profesor (RF-01)")
+@router.post("/login", response_model=TokenSalida, summary="Inicio de sesión de administrador, profesor o estudiante (RF-01)")
 async def login(datos: LoginEntrada, conn: Conn) -> TokenSalida:
     usuario = await auth_service.iniciar_sesion(conn, datos.usuario, datos.clave)
     if usuario is None:

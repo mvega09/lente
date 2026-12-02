@@ -26,7 +26,10 @@ existe y no se modifica desde aquí.
 
 ## Usuarios y modo aula
 
-- Solo inician sesión **administrador** y **profesor**. El **estudiante no tiene cuenta**.
+- Inician sesión **administrador**, **profesor** y, desde la migración 003, el **estudiante**
+  con la cuenta que le crea su profesor (para entrar desde su propio equipo en la sala de
+  sistemas). La pantalla «Mis actividades» del estudiante llega en la Fase 2: **mientras tanto
+  no crees cuentas de estudiantes en producción**.
 - **Modo aula:** el profesor, con su sesión abierta, abre la actividad para un estudiante y el
   estudiante responde en ese mismo dispositivo. La vista de actividad debe ocupar la pantalla
   completa y ocultar el panel del profesor mientras el estudiante trabaja.
@@ -47,15 +50,26 @@ existe y no se modifica desde aquí.
 
 ## Sesión
 
-1. `POST /auth/login` con `{"usuario", "clave"}` → `{"access_token", "token_type": "bearer", "usuario": {"id", "rol", "nombre", "debe_cambiar_clave"}}`.
+1. `POST /auth/login` con `{"usuario", "clave"}` → `{"access_token", "token_type": "bearer", "usuario": {"id", "rol", "nombre", "debe_cambiar_clave", "estudiante_id"}}`
+   (`estudiante_id` solo viene si `rol` es `estudiante`).
 2. Enviar `Authorization: Bearer <access_token>` en todas las demás peticiones.
-3. Según `usuario.rol`: `administrador` → panel de administración; `profesor` → sus cursos.
-4. Si `debe_cambiar_clave` es `true`, mostrar primero `POST /auth/cambiar-clave` con
+3. Según `usuario.rol`: `administrador` → panel de administración; `profesor` → sus cursos;
+   `estudiante` → «Mis actividades» (Fase 2). Un estudiante recibe 403 en TODAS las rutas
+   de profesor y de administrador, y su sesión dura 2 h (la del profesor, 8 h). Si su
+   profesor lo retira, la siguiente petición responde 401 aunque el token no haya vencido.
+4. Cuentas de estudiantes (solo el profesor del estudiante):
+   `POST /estudiantes/{id}/cuenta` crea el usuario (primer nombre + primer apellido, p. ej.
+   `ana.duque`) y una clave temporal fácil de dictar (p. ej. `rana-nube-47`);
+   `POST /estudiantes/{id}/clave` da una clave nueva y desbloquea la cuenta. Las dos
+   responden `{"estudiante_id", "nombre", "usuario", "clave_temporal"}`: muestra la clave
+   **una sola vez** (no se puede volver a consultar). 409 si ya tiene cuenta o si aún no la
+   tiene. El estudiante no tiene que cambiar la clave en su primer ingreso.
+5. Si `debe_cambiar_clave` es `true`, mostrar primero `POST /auth/cambiar-clave` con
    `{"actual", "nueva"}` (mínimo 8 caracteres, distinta a la actual; responde 204) y luego
    volver a iniciar sesión.
-5. Al recargar, `GET /auth/yo` devuelve el usuario; un 401 significa sesión vencida (8 h).
-6. Cerrar sesión = borrar el token. No hay endpoint de cierre.
-7. Login fallido, cuenta bloqueada (5 intentos) o desactivada responden igual: 401
+6. Al recargar, `GET /auth/yo` devuelve el usuario; un 401 significa sesión vencida (8 h; estudiante, 2 h).
+7. Cerrar sesión = borrar el token. No hay endpoint de cierre.
+8. Login fallido, cuenta bloqueada (5 intentos) o desactivada responden igual: 401
    «Usuario o clave incorrectos». Muestra ese mensaje sin precisar la causa.
 
 Guarda el token de la forma más segura que permita la tecnología elegida (idealmente una

@@ -60,3 +60,16 @@ class EstudianteSalida(BaseModel):
 class EstudianteAdmin(EstudianteSalida):
     profesor_id: int
     profesor: str
+
+
+class CuentaEstudiante(BaseModel):
+    """Cuenta del estudiante recien creada o restablecida.
+
+    `clave_temporal` se muestra UNA sola vez al profesor: no se guarda en texto plano
+    y no se puede volver a consultar (si se pierde, se restablece).
+    """
+
+    estudiante_id: int
+    nombre: str
+    usuario: str
+    clave_temporal: str

@@ -59,10 +59,10 @@ SET ROLE lente_duenio;
 -- PASO 1. TABLAS
 -- ---------------------------------------------------------------------
 
--- 1. USUARIOS: administradores y profesores (los únicos que inician sesión)
+-- 1. USUARIOS: todas las cuentas que inician sesión (administradores, profesores y estudiantes)
 CREATE TABLE usuarios (
   id                bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  rol               varchar(15) NOT NULL CHECK (rol IN ('administrador','profesor')),
+  rol               varchar(15) NOT NULL CHECK (rol IN ('administrador','profesor','estudiante')),
   nombre            varchar(120) NOT NULL,
   usuario           varchar(40) NOT NULL CHECK (usuario ~ '^[a-z0-9._-]{3,40}$'),
   clave_cifrada     text        NOT NULL,
@@ -87,7 +87,7 @@ CREATE TABLE cursos (
 );
 CREATE INDEX cursos_por_profesor ON cursos(profesor_id);
 
--- 3. ESTUDIANTES: solo el nombre. No inician sesión.
+-- 3. ESTUDIANTES: solo el nombre. Pueden tener su propia cuenta para entrar.
 --    También guarda sus puntos y su racha.
 CREATE TABLE estudiantes (
   id              bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -99,7 +99,8 @@ CREATE TABLE estudiantes (
   racha           smallint    NOT NULL DEFAULT 0,   -- días seguidos con actividad
   mejor_racha     smallint    NOT NULL DEFAULT 0,
   ultimo_dia      date,                              -- último día que hizo una actividad
-  creado_en       timestamptz NOT NULL DEFAULT now()
+  creado_en       timestamptz NOT NULL DEFAULT now(),
+  usuario_id      bigint      UNIQUE REFERENCES usuarios(id)   -- su cuenta para entrar (vacío = sin cuenta)
 );
 CREATE INDEX estudiantes_por_curso ON estudiantes(curso_id);
 
@@ -482,21 +483,45 @@ CREATE TRIGGER actividad_animo AFTER UPDATE OF animo ON actividades
 -- PASO 4. FUNCIONES QUE LLAMA LA APLICACIÓN
 -- ---------------------------------------------------------------------
 
--- 4.1 Iniciar sesión. Devuelve el usuario si la clave es correcta.
+-- 4.1 Iniciar sesión (administradores, profesores y estudiantes).
+--     Si es estudiante, devuelve también su estudiante_id y no deja entrar a uno
+--     retirado (migración 003).
 CREATE FUNCTION iniciar_sesion(p_usuario text, p_clave text)
-RETURNS TABLE (id bigint, rol varchar, nombre varchar, debe_cambiar_clave boolean)
+RETURNS TABLE (id bigint, rol varchar, nombre varchar, debe_cambiar_clave boolean, estudiante_id bigint)
 LANGUAGE plpgsql AS $$
 #variable_conflict use_column
-DECLARE u lente.usuarios;
+DECLARE u lente.usuarios; v_est bigint; v_est_activo boolean;
 BEGIN
   SELECT * INTO u FROM lente.usuarios x WHERE lower(x.usuario) = lower(trim(p_usuario));
   IF NOT FOUND OR NOT u.activo OR u.intentos_fallidos >= 5 THEN RETURN; END IF;
+  IF u.rol = 'estudiante' THEN
+    SELECT e.id, e.activo INTO v_est, v_est_activo FROM lente.estudiantes e WHERE e.usuario_id = u.id;
+    IF v_est IS NULL OR NOT v_est_activo THEN RETURN; END IF;
+  END IF;
   IF u.clave_cifrada = public.crypt(p_clave, u.clave_cifrada) THEN
     UPDATE lente.usuarios x SET ultimo_ingreso = now(), intentos_fallidos = 0 WHERE x.id = u.id;
-    RETURN QUERY SELECT u.id, u.rol, u.nombre, u.debe_cambiar_clave;
+    RETURN QUERY SELECT u.id, u.rol, u.nombre, u.debe_cambiar_clave, v_est;
   ELSE
     UPDATE lente.usuarios x SET intentos_fallidos = x.intentos_fallidos + 1 WHERE x.id = u.id;
   END IF;
+END $$;
+
+-- 4.1b El profesor crea la cuenta de un estudiante con una clave temporal
+--      (cifrada con bcrypt; migración 003)
+CREATE FUNCTION crear_cuenta_estudiante(p_estudiante bigint, p_usuario text, p_clave_temporal text)
+RETURNS bigint
+LANGUAGE plpgsql AS $$
+DECLARE v_nombre text; v_tiene bigint; v_usuario bigint;
+BEGIN
+  SELECT nombre, usuario_id INTO v_nombre, v_tiene FROM lente.estudiantes WHERE id = p_estudiante;
+  IF v_nombre IS NULL THEN RAISE EXCEPTION 'El estudiante % no existe', p_estudiante; END IF;
+  IF v_tiene IS NOT NULL THEN RAISE EXCEPTION 'El estudiante % ya tiene cuenta', p_estudiante; END IF;
+  INSERT INTO lente.usuarios(rol, nombre, usuario, clave_cifrada, debe_cambiar_clave)
+  VALUES ('estudiante', v_nombre, lower(trim(p_usuario)),
+          public.crypt(p_clave_temporal, public.gen_salt('bf', 10)), true)
+  RETURNING id INTO v_usuario;
+  UPDATE lente.estudiantes SET usuario_id = v_usuario WHERE id = p_estudiante;
+  RETURN v_usuario;
 END $$;
 
 -- 4.2 Terminar la actividad: calcula resultados, puntos, racha y logros,
@@ -901,9 +926,9 @@ RESET ROLE;
 -- PASO 8. DICCIONARIO DE DATOS DENTRO DE LA BASE (\d+ lente.textos lo muestra)
 -- ---------------------------------------------------------------------
 SET ROLE lente_duenio;
-COMMENT ON TABLE usuarios IS 'Las personas que inician sesión: administradores y profesores.';
+COMMENT ON TABLE usuarios IS 'Todas las cuentas que inician sesión: administradores, profesores y estudiantes.';
 COMMENT ON COLUMN usuarios.id IS 'Número que identifica al usuario.';
-COMMENT ON COLUMN usuarios.rol IS '"administrador" o "profesor".';
+COMMENT ON COLUMN usuarios.rol IS '"administrador", "profesor" o "estudiante".';
 COMMENT ON COLUMN usuarios.nombre IS 'Nombre completo.';
 COMMENT ON COLUMN usuarios.usuario IS 'Nombre para iniciar sesión.';
 COMMENT ON COLUMN usuarios.clave_cifrada IS 'La contraseña cifrada. Nunca se guarda la contraseña real.';
@@ -920,7 +945,7 @@ COMMENT ON COLUMN cursos.institucion IS 'Colegio.';
 COMMENT ON COLUMN cursos.anio IS 'Año escolar.';
 COMMENT ON COLUMN cursos.activo IS 'Si el curso está activo.';
 COMMENT ON COLUMN cursos.creado_en IS 'Cuándo se creó.';
-COMMENT ON TABLE estudiantes IS 'Los estudiantes de cada curso. Solo se guarda el nombre; no inician sesión. Aquí van también sus puntos y su racha.';
+COMMENT ON TABLE estudiantes IS 'Los estudiantes de cada curso. Solo se guarda el nombre; pueden tener su propia cuenta en usuarios. Aquí van también sus puntos y su racha.';
 COMMENT ON COLUMN estudiantes.id IS 'Número que identifica al estudiante.';
 COMMENT ON COLUMN estudiantes.curso_id IS 'Su curso (y por el curso, su profesor). Cada profesor solo ve a los suyos.';
 COMMENT ON COLUMN estudiantes.nombre IS 'Nombre del estudiante (único dato personal).';
@@ -931,6 +956,7 @@ COMMENT ON COLUMN estudiantes.racha IS 'Días seguidos con actividad.';
 COMMENT ON COLUMN estudiantes.mejor_racha IS 'La racha más larga que ha tenido.';
 COMMENT ON COLUMN estudiantes.ultimo_dia IS 'Último día en que hizo una actividad.';
 COMMENT ON COLUMN estudiantes.creado_en IS 'Cuándo se registró.';
+COMMENT ON COLUMN estudiantes.usuario_id IS 'Cuenta con la que el estudiante inicia sesión. Vacío = aún no tiene cuenta.';
 COMMENT ON TABLE textos IS 'La biblioteca de noticias y publicaciones de cada profesor, junto con lo que preparó la IA y aprobó el profesor.';
 COMMENT ON COLUMN textos.id IS 'Número que identifica el texto.';
 COMMENT ON COLUMN textos.profesor_id IS 'Profesor que lo subió.';

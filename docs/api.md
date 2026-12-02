@@ -62,7 +62,7 @@ pide algo de otro profesor recibe **404** (RNF-05).
 | Método | Ruta | Descripción |
 |---|---|---|
 | `POST` | `/auth/cambiar-clave` | Cambiar la contraseña (obligatorio tras una clave temporal) |
-| `POST` | `/auth/login` | Inicio de sesión de administrador o profesor (RF-01) |
+| `POST` | `/auth/login` | Inicio de sesión de administrador, profesor o estudiante (RF-01) |
 | `GET` | `/auth/yo` | Datos del usuario de la sesión actual |
 
 ### Cursos y estudiantes
@@ -78,6 +78,8 @@ pide algo de otro profesor recibe **404** (RNF-05).
 | `GET` | `/estudiantes/{estudiante_id}` | Ver un estudiante |
 | `PATCH` | `/estudiantes/{estudiante_id}` | Editar nombre, grado (RF-20), curso o activar/desactivar (RF-03) |
 | `DELETE` | `/estudiantes/{estudiante_id}` | Desactivar estudiante (se conserva su historial) |
+| `POST` | `/estudiantes/{estudiante_id}/clave` | Restablecer la clave del estudiante y desbloquear su cuenta (clave temporal nueva) |
+| `POST` | `/estudiantes/{estudiante_id}/cuenta` | Crear la cuenta del estudiante (usuario y clave temporal, que se muestra una sola vez) |
 
 ### Salud
 
