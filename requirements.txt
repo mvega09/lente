@@ -4,6 +4,7 @@ psycopg[binary,pool]>=3.2
 pydantic-settings>=2.4
 pyjwt>=2.9
 openpyxl>=3.1        # plantilla y carga de estudiantes (Fase 3) y hoja de validación con el docente
+pillow>=10.0         # logo de LENTE en la exportación a Excel (Fase 5; openpyxl lo necesita para imágenes)
 
 # Worker de IA
 ollama>=0.5

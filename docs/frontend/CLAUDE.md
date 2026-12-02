@@ -91,7 +91,7 @@ del colegio son compartidos). Nunca en el código ni en registros.
 | Textos activos del curso | profesor | `GET/POST/DELETE /cursos/{id}/textos` |
 | Actividad del estudiante | profesor (modo aula) | `POST /actividades`, `GET /actividades/{id}`, `POST/GET /actividades/{id}/macro`, `POST /actividades/{id}/super`, `POST /actividades/{id}/micro`, `DELETE /actividades/{id}/micro/{inicio}`, `POST /actividades/{id}/terminar`, `GET /actividades/{id}/resultado` |
 | Progreso del estudiante | profesor | `GET /estudiantes/{id}/progreso` (incluye `pendientes` con título), `GET /estudiantes/{id}/historial?nivel=macro\|super\|micro` |
-| Panel del curso y alertas | profesor | `GET /cursos/{id}/panel`, `GET /alertas`, `POST /alertas/{id}/atender` |
+| Panel del curso y alertas | profesor | `GET /cursos/{id}/panel`, `GET /alertas`, `POST /alertas/{id}/atender`, exportar resultados (ver Fase 5 abajo) |
 | Reglas del curso (puntos y niveles) | profesor | `GET /cursos/{id}/ajustes`, `PUT/DELETE /cursos/{id}/ajustes/{clave}` |
 | Logros | administrador | `GET/POST /admin/logros`, `PATCH /admin/logros/{id}` (desactivar en vez de borrar) |
 
@@ -128,6 +128,18 @@ del colegio son compartidos). Nunca en el código ni en registros.
   máx. 1 MB y 500 filas). Sin `?confirmar=true` es solo la **vista previa** (`validas`,
   `omitidas` con `motivo`, `avisos`); con `?confirmar=true` crea todo o nada y devuelve
   `creados` y `credenciales`. No enviar `Content-Type` a mano (lo pone el navegador).
+
+### Exportar resultados del curso (Fase 5)
+
+- `GET /cursos/{id}/resultados/exportar?formato=xlsx|csv&identificar=nombre|codigo&desde=AAAA-MM-DD&hasta=AAAA-MM-DD&incluir_incompletas=true|false`
+  (valores por defecto: `xlsx`, `nombre`, sin fechas, `false`). Archivo con `Content-Disposition`
+  (`LENTE_resultados_<curso>_<fecha>.xlsx|csv`): pedirlo con `api.descargar`, no con un enlace.
+- Otro profesor → 404; estudiante → 403; `desde` posterior a `hasta` → 422.
+- Excel: hojas «Resumen» (con el logo), «Actividades», «Por estudiante» y «Diccionario».
+  CSV: solo «Actividades» (UTF-8 con BOM, `;` y coma decimal). En la ventana avisar «El logo y
+  el resumen solo van en Excel».
+- `identificar=codigo`: E01, E02… (orden de registro en el curso); el archivo no lleva nombres
+  de estudiantes. El ánimo nunca se exporta.
 
 ### El administrador viendo los módulos de un profesor
 

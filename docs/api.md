@@ -108,6 +108,7 @@ pide algo de otro profesor recibe **404** (RNF-05).
 | `PUT` | `/cursos/{curso_id}/ajustes/{clave}` | Cambiar una regla solo para este curso |
 | `DELETE` | `/cursos/{curso_id}/ajustes/{clave}` | Volver al valor general de una regla |
 | `GET` | `/cursos/{curso_id}/panel` | Panel del docente: participación, avance, recompensas y clima del curso |
+| `GET` | `/cursos/{curso_id}/resultados/exportar` | Exportar los resultados del curso a Excel (con logo y resumen) o CSV (Fase 5) |
 | `GET` | `/estudiantes/{estudiante_id}/historial` | Historial de respuestas del estudiante (RF-07) |
 | `GET` | `/estudiantes/{estudiante_id}/progreso` | Progreso individual, estadísticas, logros y evolución (RF-06, RF-08, RF-18) |
 

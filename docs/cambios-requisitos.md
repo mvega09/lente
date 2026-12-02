@@ -60,3 +60,15 @@ obligatorio en el primer ingreso; en LENTE no queda ninguna copia legible de las
 
 **Datos del estudio:** la migración corrige las ideas que habían quedado «por mejorar» por un
 fallo de la IA (pasan a sin revisar y se vuelven a revisar). Los puntos ya entregados no se quitan.
+
+## Exportar resultados del curso (Fase 5)
+
+| Requisito | Decía (v1.1) | Dice ahora |
+|---|---|---|
+| RF-06 / RF-08 Seguimiento | El profesor ve el progreso y el panel en pantalla | Además **exporta los resultados de su curso** desde el Panel: Excel (hojas «Resumen» con el logo de LENTE, «Actividades», «Por estudiante» y «Diccionario») o CSV (solo «Actividades»). Una fila por actividad con macro, super, micro, tiempos y puntos. Filtros: fechas de inicio e incluir o no las actividades en curso o abandonadas |
+| RNF-05 Privacidad | — | Opción **«código»** (E01, E02… según el orden de registro en el curso): el archivo no lleva ningún nombre de estudiante. Solo el profesor dueño del curso (o el administrador supervisándolo) puede exportar. El registro del servidor guarda quién exportó qué curso, sin los datos |
+| RF-21 Ánimo | Solo lo ve el profesor | Sin cambio: el ánimo **no se exporta** |
+| RF-10 Revisión de la idea | — | Las ideas que la IA no revisó salen «sin revisar», con el resultado vacío, y no cuentan en los promedios (Fase 4) |
+
+**Decisiones del equipo (2 de diciembre de 2026):** sin informe en PDF por ahora (el Excel con
+el logo se puede imprimir); el ánimo no se exporta.

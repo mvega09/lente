@@ -142,6 +142,15 @@ cd ~/lente && .venv/bin/python -m scripts.evaluar_preparacion --textos 6 7   # p
 cd ~/lente && .venv/bin/python -m pytest -q -p no:cacheprovider               # pruebas automáticas
 ```
 
+### Exportaciones de resultados (quién exportó qué)
+
+```bash
+journalctl -u lente-api --since "-7 days" --no-pager | grep 'Exportación de resultados'
+```
+
+Cada línea dice el profesor, el curso, el formato, si fue por nombre o por código y cuántas
+actividades salieron. Nunca guarda los datos exportados.
+
 ### 🔧 Reiniciar y publicar
 
 ```bash

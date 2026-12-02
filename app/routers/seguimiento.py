@@ -1,12 +1,13 @@
 """Seguimiento del profesor: progreso, historial, panel, alertas y ajustes del curso."""
 
+from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
 from app.core.deps import Conn, Profesor
 from app.schemas.seguimiento import Ajuste, Alerta, AtenderAlerta, Historial, NuevoValor, Panel, Progreso
-from app.services import ajustes_service, seguimiento_service as svc
+from app.services import ajustes_service, exportar_service, seguimiento_service as svc
 
 router = APIRouter(tags=["seguimiento del profesor"])
 
@@ -31,6 +32,27 @@ async def historial(estudiante_id: int, yo: Profesor, conn: Conn,
             summary="Panel del docente: participación, avance, recompensas y clima del curso")
 async def panel(curso_id: int, yo: Profesor, conn: Conn):
     return await svc.panel(conn, yo.id, curso_id)
+
+
+TIPOS = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+         "csv": "text/csv; charset=utf-8"}
+
+
+@router.get("/cursos/{curso_id}/resultados/exportar", response_class=Response,
+            summary="Exportar los resultados del curso a Excel (con logo y resumen) o CSV (Fase 5)")
+async def exportar_resultados(
+        curso_id: int, yo: Profesor, conn: Conn,
+        formato: Annotated[Literal["xlsx", "csv"], Query(description="xlsx (4 hojas, con logo) o csv")] = "xlsx",
+        identificar: Annotated[Literal["nombre", "codigo"],
+                               Query(description="codigo = E01, E02… (el archivo no lleva nombres)")] = "nombre",
+        desde: Annotated[date | None, Query(description="Actividades iniciadas desde (AAAA-MM-DD)")] = None,
+        hasta: Annotated[date | None, Query(description="Actividades iniciadas hasta (AAAA-MM-DD), incluido")] = None,
+        incluir_incompletas: Annotated[bool, Query(description="Incluir las en curso y abandonadas")] = False):
+    contenido, archivo = await exportar_service.exportar(conn, yo.id, curso_id, formato, identificar,
+                                                         desde, hasta, incluir_incompletas)
+    return Response(contenido, media_type=TIPOS[formato],
+                    headers={"Content-Disposition": f'attachment; filename="{archivo}"',
+                             "Cache-Control": "no-store"})
 
 
 @router.get("/alertas", response_model=list[Alerta], summary="Alertas de acompañamiento (RF-21)")
