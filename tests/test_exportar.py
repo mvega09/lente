@@ -67,9 +67,9 @@ def todo_el_texto(wb) -> str:
 
 # ---------------------------------------------------------------- Excel
 
-def test_xlsx_trae_las_4_hojas_con_logo_y_encabezados():
+def test_xlsx_trae_las_5_hojas_con_logo_y_encabezados():
     wb = libro()
-    assert wb.sheetnames == ["Resumen", "Actividades", "Por estudiante", "Diccionario"]
+    assert wb.sheetnames == ["Resumen", "Actividades", "Por estudiante", "Detalle por estudiante", "Diccionario"]
     assert len(wb["Resumen"]._images) == 1                       # logo arriba a la izquierda
     assert wb["Resumen"]._images[0].anchor._from.col == 0
     assert wb["Resumen"]["B2"].value == "Resultados de LENTE"
@@ -134,7 +134,7 @@ def test_sin_logo_el_archivo_sale_igual(monkeypatch, tmp_path):
     monkeypatch.setattr(exp, "LOGO", tmp_path / "no-existe.png")
     wb = libro()
     assert wb["Resumen"]._images == [] and wb["Resumen"]["A2"].value == "LENTE"
-    assert wb.sheetnames == ["Resumen", "Actividades", "Por estudiante", "Diccionario"]
+    assert wb.sheetnames == ["Resumen", "Actividades", "Por estudiante", "Detalle por estudiante", "Diccionario"]
 
 
 def test_el_logo_existe_en_el_repositorio():
@@ -153,8 +153,9 @@ def test_con_codigo_no_aparece_ningun_nombre():
     assert "PRUEBA" not in texto
     col = [c.value for c in wb["Actividades"]["A"]][1:]
     assert col == ["E01", "E02", "E02"]
-    pe = [c.value for c in wb["Por estudiante"]["A"]][1:]
+    pe = [c.value for c in wb["Por estudiante"]["A"]][1:4]
     assert pe == ["E01", "E02", "E03"]                    # el retirado (E04) sin nada no sale
+    assert wb["Por estudiante"]["A5"].value is None      # luego la nota de la gráfica (fila 6)
 
     contenido, _, _ = exportar(formato="csv", identificar="codigo")
     assert "PRUEBA" not in contenido.decode("utf-8-sig")
@@ -194,7 +195,7 @@ def test_filtros_llegan_a_la_consulta_y_aislan_por_profesor():
     sql, params = conn.consultas[2]
     assert sql == exp.SQL_ACTIVIDADES_EXPORTAR
     assert params == {"curso": 2, "profesor": 7, "desde": date(2027, 3, 1), "hasta": date(2027, 3, 31),
-                      "incompletas": False}
+                      "incompletas": False, "estudiante": None}
     for sql, params in conn.consultas:
         assert "profesor_id = %(profesor)s" in sql and params["profesor"] == 7
     assert "a.estado = 'terminada'" in exp.SQL_ACTIVIDADES_EXPORTAR
@@ -274,3 +275,151 @@ def test_otro_profesor_recibe_404(cliente, monkeypatch):
     monkeypatch.setattr(exp, "exportar", ajeno)
     r = cliente.get("/cursos/2/resultados/exportar", headers=cabeceras("profesor", 8))
     assert r.status_code == 404
+
+
+# ---------------------------------------------------------------- informe de un estudiante
+
+EST = {"id": 12, "curso_id": 2, "nombre": "PRUEBA - Luis Mora", "grado": 10, "nivel_escolar": "media",
+       "activo": True, "puntos": 180, "racha": 2, "mejor_racha": 4, "curso": "10°B",
+       "institucion": "Colegio de Prueba", "anio": 2027, "profesor": "Profe Prueba", "orden": 2}
+LOGROS = [{"nombre": "Primer paso", "descripcion": "Terminó su primera actividad", "ganado": datetime(2027, 3, 10)}]
+PENDIENTES = [{"titulo": "Polémica por el nuevo horario"}]
+DE_LUIS = [actividad(6, 12, macro="0.50", veredicto="coincide_en_parte"), ACTIVIDADES[1], ACTIVIDADES[2]]
+
+
+def informe(formato="xlsx", identificar="nombre", actividades=DE_LUIS, desde=None, hasta=None, incompletas=True):
+    filas = [EST, actividades] + ([LOGROS, PENDIENTES] if formato == "xlsx" else [])
+    conn = ConexionFalsa(*filas)
+    contenido, archivo = asyncio.run(exp.exportar_estudiante(conn, 7, 12, formato, identificar, desde, hasta,
+                                                             incompletas))
+    return contenido, archivo, conn
+
+
+def test_informe_xlsx_con_resumen_evolucion_y_grafica():
+    contenido, archivo, _ = informe()
+    wb = load_workbook(io.BytesIO(contenido))
+    assert wb.sheetnames == ["Resumen", "Evolución", "Actividades", "Diccionario"]
+    res = wb["Resumen"]
+    assert len(res._images) == 1 and res["B2"].value == "Informe del estudiante"
+    pares = {f[1].value: f[2].value for f in res.iter_rows(min_row=6) if f[1].value}
+    assert pares["Estudiante"] == "PRUEBA - Luis Mora" and pares["Curso"] == "10°B"
+    assert pares["Actividades terminadas"] == 2 and pares["En curso"] == 1
+    assert pares["Promedio idea principal (macro)"] == 0.5          # la sin revisar no cuenta
+    assert pares["Ideas principales sin revisar (no cuentan en el promedio)"] == 1
+    assert pares["Puntos totales"] == 180 and pares["Mejor racha"] == 4
+    assert pares["Primer paso"] == "Terminó su primera actividad"
+    assert pares["1."] == "Polémica por el nuevo horario"
+    evo = wb["Evolución"]
+    assert [c.value for c in evo[1]] == ["n", "texto", "terminada", "macro", "super", "micro", "puntos"]
+    assert evo.max_row == 3                                           # solo las 2 terminadas
+    assert len(evo._charts) == 1
+    assert wb["Actividades"].max_row == 4
+    assert archivo.startswith("LENTE_informe_PRUEBA_Luis_Mora_") and archivo.endswith(".xlsx")
+
+
+def test_informe_sin_actividades_ni_logros():
+    contenido, _, _ = informe(actividades=[])
+    wb = load_workbook(io.BytesIO(contenido))
+    assert wb["Evolución"]._charts == []
+    pares = {f[1].value: f[2].value for f in wb["Resumen"].iter_rows(min_row=6) if f[1].value}
+    assert pares["Actividades terminadas"] == 0 and pares["Promedio idea principal (macro)"] == "—"
+
+
+def test_informe_por_codigo_sin_nombre():
+    contenido, archivo, _ = informe(identificar="codigo")
+    wb = load_workbook(io.BytesIO(contenido))
+    assert "PRUEBA" not in todo_el_texto(wb) and "Luis" not in todo_el_texto(wb)
+    assert {c.value for c in wb["Actividades"]["A"][1:]} == {"E02"}
+    assert archivo.startswith("LENTE_informe_E02_")
+    csv_, archivo_csv, _ = informe(formato="csv", identificar="codigo")
+    assert "PRUEBA" not in csv_.decode("utf-8-sig") and archivo_csv.endswith(".csv")
+
+
+def test_informe_csv_no_pide_logros_y_filtra_por_estudiante():
+    contenido, _, conn = informe(formato="csv", desde=date(2027, 3, 1))
+    assert contenido.startswith(b"\xef\xbb\xbf") and len(conn.consultas) == 2
+    sql, params = conn.consultas[1]
+    assert sql == exp.SQL_ACTIVIDADES_EXPORTAR
+    assert params == {"curso": 2, "profesor": 7, "desde": date(2027, 3, 1), "hasta": None, "incompletas": True,
+                      "estudiante": 12}
+    assert conn.consultas[0][1] == {"estudiante": 12, "profesor": 7}
+    assert "c.profesor_id = %(profesor)s" in exp.SQL_ESTUDIANTE_EXPORTAR
+
+
+def test_informe_de_estudiante_ajeno_es_404_y_fechas_al_reves_422():
+    with pytest.raises(NoEncontrado):
+        asyncio.run(exp.exportar_estudiante(ConexionFalsa(None), 7, 99, "xlsx", "nombre", None, None, False))
+    with pytest.raises(DatoInvalido):
+        asyncio.run(exp.exportar_estudiante(ConexionFalsa(), 7, 12, "xlsx", "nombre", date(2027, 4, 1),
+                                            date(2027, 3, 1), False))
+
+
+def test_informe_registra_sin_datos(caplog):
+    with caplog.at_level("INFO", logger="lente.api"):
+        informe()
+    registro = " ".join(r.getMessage() for r in caplog.records)
+    assert "profesor 7, estudiante 12 (curso 2), xlsx, por nombre, 3 actividades" in registro
+    assert "PRUEBA" not in registro
+
+
+def test_ruta_informe(cliente, monkeypatch):
+    llamadas = []
+
+    async def falso(conn, *args):
+        llamadas.append(args)
+        return b"PK", "LENTE_informe_E02_2027-03-10.xlsx"
+
+    monkeypatch.setattr(exp, "exportar_estudiante", falso)
+    r = cliente.get("/estudiantes/12/resultados/exportar?identificar=codigo&hasta=2027-03-31",
+                    headers=cabeceras("profesor", 7))
+    assert r.status_code == 200 and 'filename="LENTE_informe_E02_2027-03-10.xlsx"' in r.headers["content-disposition"]
+    assert llamadas == [(7, 12, "xlsx", "codigo", None, date(2027, 3, 31), False)]
+    assert cliente.get("/estudiantes/12/resultados/exportar",
+                       headers=cabeceras("estudiante", 12)).status_code == 403
+    assert cliente.get("/estudiantes/12/resultados/exportar?formato=pdf",
+                       headers=cabeceras("profesor", 7)).status_code == 422
+
+
+# ---------------------------------------------------------------- todos en una hoja y gráfica comparativa
+
+def test_por_estudiante_trae_grafica_de_barras_con_los_tres_niveles():
+    hoja = libro()["Por estudiante"]
+    assert len(hoja._charts) == 1
+    grafica = hoja._charts[0]
+    assert grafica.type == "bar" and len(grafica.series) == 3
+    # Las series apuntan a promedio_macro (E), promedio_super (G) y promedio_micro (H), filas 2 a 4
+    refs = [s.val.numRef.f for s in grafica.series]
+    assert refs == ["'Por estudiante'!$E$2:$E$4", "'Por estudiante'!$G$2:$G$4", "'Por estudiante'!$H$2:$H$4"]
+    assert all(s.cat.strRef.f == "'Por estudiante'!$A$2:$A$4" for s in grafica.series)
+
+
+def test_sin_estudiantes_no_hay_grafica():
+    datos = exp.armar(CURSO, [], [], "nombre")
+    wb = load_workbook(io.BytesIO(exp.xlsx(datos, {"desde": None, "hasta": None, "incompletas": False,
+                                                   "identificar": "nombre"}, datetime(2027, 3, 10))))
+    assert wb["Por estudiante"]._charts == []
+    assert wb["Detalle por estudiante"]["A1"].value == "El curso no tiene estudiantes en este rango."
+
+
+def test_detalle_por_estudiante_muestra_a_todos_con_su_resumen_y_actividades():
+    hoja = libro()["Detalle por estudiante"]
+    col_a = [c.value for c in hoja["A"]]
+    franjas = [v for v in col_a if isinstance(v, str) and " · " in v]
+    assert len(franjas) == 3                                   # Ana, Luis y Sara (el retirado sin nada no)
+    assert franjas[0].startswith("PRUEBA - Ana Duque · 10.° · 1 terminada · macro 100 %")
+    assert "1 idea(s) sin revisar" in franjas[1] and "macro — " in franjas[1]
+    assert "Sin actividades en este rango." in col_a           # Sara no ha hecho ninguna
+    # Ana: encabezado de columnas y su actividad
+    i = col_a.index(franjas[0]) + 1
+    assert [c.value for c in hoja[i + 1]][:3] == ["texto", "iniciada", "estado"]
+    assert hoja.cell(row=i + 2, column=1).value == "Vecinos y el parqueadero"
+    assert hoja.cell(row=i + 2, column=6).number_format == "0%"
+    # Luis: la idea sin revisar se marca así y no como «por mejorar»
+    assert "sin revisar" in [c.value for c in hoja["E"]]
+    assert "por mejorar" not in [c.value for c in hoja["E"]]
+
+
+def test_detalle_por_codigo_sin_nombres():
+    hoja = libro(identificar="codigo")["Detalle por estudiante"]
+    texto = " ".join(str(c.value) for f in hoja.iter_rows() for c in f if c.value)
+    assert "PRUEBA" not in texto and "E01 · 10.°" in texto and "E02 · 10.°" in texto

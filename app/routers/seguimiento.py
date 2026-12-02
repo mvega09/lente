@@ -55,6 +55,23 @@ async def exportar_resultados(
                              "Cache-Control": "no-store"})
 
 
+@router.get("/estudiantes/{estudiante_id}/resultados/exportar", response_class=Response,
+            summary="Informe de un estudiante: Excel con resumen, evolución y actividades, o CSV de sus actividades")
+async def exportar_informe_estudiante(
+        estudiante_id: int, yo: Profesor, conn: Conn,
+        formato: Annotated[Literal["xlsx", "csv"], Query(description="xlsx (informe con logo y gráfica) o csv")] = "xlsx",
+        identificar: Annotated[Literal["nombre", "codigo"],
+                               Query(description="codigo = su código del curso (E01…), sin el nombre")] = "nombre",
+        desde: Annotated[date | None, Query(description="Actividades iniciadas desde (AAAA-MM-DD)")] = None,
+        hasta: Annotated[date | None, Query(description="Actividades iniciadas hasta (AAAA-MM-DD), incluido")] = None,
+        incluir_incompletas: Annotated[bool, Query(description="Incluir las en curso y abandonadas")] = False):
+    contenido, archivo = await exportar_service.exportar_estudiante(conn, yo.id, estudiante_id, formato, identificar,
+                                                                    desde, hasta, incluir_incompletas)
+    return Response(contenido, media_type=TIPOS[formato],
+                    headers={"Content-Disposition": f'attachment; filename="{archivo}"',
+                             "Cache-Control": "no-store"})
+
+
 @router.get("/alertas", response_model=list[Alerta], summary="Alertas de acompañamiento (RF-21)")
 async def alertas(yo: Profesor, conn: Conn, atendida: bool | None = None):
     return await svc.alertas(conn, yo.id, atendida)

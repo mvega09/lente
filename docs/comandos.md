@@ -148,7 +148,7 @@ cd ~/lente && .venv/bin/python -m pytest -q -p no:cacheprovider               # 
 journalctl -u lente-api --since "-7 days" --no-pager | grep 'Exportación de resultados'
 ```
 
-Cada línea dice el profesor, el curso, el formato, si fue por nombre o por código y cuántas
+Cada línea dice el profesor, el curso (o el estudiante, si fue un informe individual), el formato, si fue por nombre o por código y cuántas
 actividades salieron. Nunca guarda los datos exportados.
 
 ### 🔧 Reiniciar y publicar

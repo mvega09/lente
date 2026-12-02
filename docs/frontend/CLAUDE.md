@@ -90,7 +90,7 @@ del colegio son compartidos). Nunca en el código ni en registros.
 | Modo explicación (resaltados) | profesor | `GET/POST /textos/{id}/resaltados`, `PATCH/DELETE /textos/{id}/resaltados/{id}` (el PATCH cambia nivel o explicación) |
 | Textos activos del curso | profesor | `GET/POST/DELETE /cursos/{id}/textos` |
 | Actividad del estudiante | profesor (modo aula) | `POST /actividades`, `GET /actividades/{id}`, `POST/GET /actividades/{id}/macro`, `POST /actividades/{id}/super`, `POST /actividades/{id}/micro`, `DELETE /actividades/{id}/micro/{inicio}`, `POST /actividades/{id}/terminar`, `GET /actividades/{id}/resultado` |
-| Progreso del estudiante | profesor | `GET /estudiantes/{id}/progreso` (incluye `pendientes` con título), `GET /estudiantes/{id}/historial?nivel=macro\|super\|micro` |
+| Progreso del estudiante | profesor | `GET /estudiantes/{id}/progreso` (incluye `pendientes` con título), `GET /estudiantes/{id}/historial?nivel=macro\|super\|micro`, `GET /estudiantes/{id}/resultados/exportar` (informe) |
 | Panel del curso y alertas | profesor | `GET /cursos/{id}/panel`, `GET /alertas`, `POST /alertas/{id}/atender`, exportar resultados (ver Fase 5 abajo) |
 | Reglas del curso (puntos y niveles) | profesor | `GET /cursos/{id}/ajustes`, `PUT/DELETE /cursos/{id}/ajustes/{clave}` |
 | Logros | administrador | `GET/POST /admin/logros`, `PATCH /admin/logros/{id}` (desactivar en vez de borrar) |
@@ -135,11 +135,19 @@ del colegio son compartidos). Nunca en el código ni en registros.
   (valores por defecto: `xlsx`, `nombre`, sin fechas, `false`). Archivo con `Content-Disposition`
   (`LENTE_resultados_<curso>_<fecha>.xlsx|csv`): pedirlo con `api.descargar`, no con un enlace.
 - Otro profesor → 404; estudiante → 403; `desde` posterior a `hasta` → 422.
-- Excel: hojas «Resumen» (con el logo), «Actividades», «Por estudiante» y «Diccionario».
+- Excel: hojas «Resumen» (con el logo), «Actividades», «Por estudiante» (con una gráfica de barras
+  que compara los tres niveles de cada estudiante), «Detalle por estudiante» (todos en una hoja,
+  cada uno con su resumen y sus actividades) y «Diccionario».
   CSV: solo «Actividades» (UTF-8 con BOM, `;` y coma decimal). En la ventana avisar «El logo y
   el resumen solo van en Excel».
 - `identificar=codigo`: E01, E02… (orden de registro en el curso); el archivo no lleva nombres
   de estudiantes. El ánimo nunca se exporta.
+- **Informe de un estudiante** (botón «DESCARGAR INFORME» en su Progreso):
+  `GET /estudiantes/{id}/resultados/exportar` con los mismos parámetros. Excel con hojas
+  «Resumen» (logo, sus datos, resultados, logros y textos pendientes), «Evolución» (actividades
+  terminadas con una gráfica de los tres niveles), «Actividades» y «Diccionario»; CSV con solo
+  sus actividades. Con `codigo` lleva su código del curso (el mismo de la exportación del curso).
+  Estudiante de otro profesor → 404; rol estudiante → 403.
 
 ### El administrador viendo los módulos de un profesor
 

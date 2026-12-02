@@ -111,6 +111,7 @@ pide algo de otro profesor recibe **404** (RNF-05).
 | `GET` | `/cursos/{curso_id}/resultados/exportar` | Exportar los resultados del curso a Excel (con logo y resumen) o CSV (Fase 5) |
 | `GET` | `/estudiantes/{estudiante_id}/historial` | Historial de respuestas del estudiante (RF-07) |
 | `GET` | `/estudiantes/{estudiante_id}/progreso` | Progreso individual, estadísticas, logros y evolución (RF-06, RF-08, RF-18) |
+| `GET` | `/estudiantes/{estudiante_id}/resultados/exportar` | Informe de un estudiante: Excel con resumen, evolución y actividades, o CSV de sus actividades |
 
 ### Textos
 

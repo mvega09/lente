@@ -10,6 +10,10 @@ estudiantes y las actividades ya sumadas), sin una consulta por estudiante.
 - Las ideas principales que la IA no revisó salen «sin revisar», con el resultado vacío,
   y no cuentan en el promedio de macro (Fase 4).
 - El ánimo NO se exporta (RF-21: es solo apoyo pedagógico para el profesor).
+
+También genera el informe de UN estudiante (botón de su pantalla de Progreso): Resumen con
+sus datos, logros y pendientes, Evolución con una gráfica de los tres niveles, Actividades
+y Diccionario.
 """
 
 import csv
@@ -35,6 +39,7 @@ log = logging.getLogger("lente.api")
 LOGO = Path(__file__).resolve().parent.parent / "recursos" / "logo-lente.png"
 COLOMBIA = ZoneInfo("America/Bogota")
 COBALTO, TINTA, HIELO = "2F5BEA", "10193D", "EEF3FF"
+BOM = chr(0xFEFF)                              # para que Excel abra el CSV en UTF-8
 
 SQL_CURSO_EXPORTAR = """
 SELECT c.id, c.nombre, c.institucion, c.anio, u.nombre AS profesor
@@ -94,7 +99,40 @@ SELECT a.id, a.estudiante_id, coalesce(a.grado, e.grado) AS grado,
    AND (%(desde)s::date IS NULL OR (a.iniciada_en AT TIME ZONE 'America/Bogota')::date >= %(desde)s::date)
    AND (%(hasta)s::date IS NULL OR (a.iniciada_en AT TIME ZONE 'America/Bogota')::date <= %(hasta)s::date)
    AND (%(incompletas)s OR a.estado = 'terminada')
+   AND (%(estudiante)s::bigint IS NULL OR a.estudiante_id = %(estudiante)s::bigint)
  ORDER BY e.id, a.iniciada_en, a.id
+"""
+
+# Informe de UN estudiante: sus datos, su curso y su número de orden en el curso (para el
+# código E01, E02…, el mismo que en la exportación del curso).
+SQL_ESTUDIANTE_EXPORTAR = """
+SELECT e.id, e.curso_id, e.nombre, e.grado, lente.nivel_escolar(e.grado) AS nivel_escolar, e.activo,
+       e.puntos, e.racha, e.mejor_racha,
+       c.nombre AS curso, c.institucion, c.anio, u.nombre AS profesor,
+       (SELECT count(*) FROM lente.estudiantes x WHERE x.curso_id = e.curso_id AND x.id <= e.id) AS orden
+  FROM lente.estudiantes e
+  JOIN lente.cursos c   ON c.id = e.curso_id
+  JOIN lente.usuarios u ON u.id = c.profesor_id
+ WHERE e.id = %(estudiante)s AND c.profesor_id = %(profesor)s
+"""
+
+SQL_LOGROS_EXPORTAR = """
+SELECT l.nombre, l.descripcion, g.ganado_en AT TIME ZONE 'America/Bogota' AS ganado
+  FROM lente.logros_ganados g JOIN lente.logros l ON l.id = g.logro_id
+ WHERE g.estudiante_id = %(estudiante)s
+ ORDER BY g.ganado_en
+"""
+
+# Textos activos en su curso que aún no ha terminado
+SQL_PENDIENTES_EXPORTAR = """
+SELECT t.titulo
+  FROM lente.estudiantes s
+  JOIN lente.textos_del_curso tc ON tc.curso_id = s.curso_id AND tc.activo
+  JOIN lente.textos t ON t.id = tc.texto_id
+ WHERE s.id = %(estudiante)s
+   AND NOT EXISTS (SELECT 1 FROM lente.actividades a
+                    WHERE a.texto_id = tc.texto_id AND a.estudiante_id = s.id AND a.estado = 'terminada')
+ ORDER BY tc.activado_en
 """
 
 ESTADOS = {"terminada": "terminada", "en_curso": "en curso", "abandonada": "abandonada"}
@@ -198,12 +236,13 @@ def armar(curso: dict, estudiantes: list[dict], actividades: list[dict], identif
              for i, e in enumerate(estudiantes, start=1)}
     filas = [fila_actividad(a, quien.get(a["estudiante_id"], "?")) for a in actividades]
 
-    por_estudiante = []
+    por_estudiante, detalle = [], []
     for e in estudiantes:
         suyas = [f for a, f in zip(actividades, filas) if a["estudiante_id"] == e["id"]]
         if not e["activo"] and not suyas:
             continue                          # retirado sin nada en el rango: no aporta
         hechas = [f for f in suyas if f["estado"] == "terminada"]
+        detalle.append(suyas)                 # mismo orden que por_estudiante
         por_estudiante.append({
             "estudiante": quien[e["id"]],
             "grado": e["grado"],
@@ -235,7 +274,8 @@ def armar(curso: dict, estudiantes: list[dict], actividades: list[dict], identif
         "promedio_micro": _promedio(f["micro_resultado"] for f in terminadas),
         "puntos": sum(f["puntos"] or 0 for f in filas),
     }
-    return {"curso": curso, "filas": filas, "por_estudiante": por_estudiante, "resumen": resumen}
+    return {"curso": curso, "filas": filas, "por_estudiante": por_estudiante, "resumen": resumen,
+            "detalle": detalle}
 
 
 # ================================================================ Excel
@@ -282,8 +322,8 @@ def _poner_logo(hoja) -> bool:
         return False
 
 
-def _hoja_resumen(hoja, datos: dict, filtros: dict, generado: datetime) -> None:
-    curso, r = datos["curso"], datos["resumen"]
+def _cabecera(hoja, titulo: str) -> None:
+    """Logo, título y subtítulo de la hoja «Resumen»."""
     hoja.title = "Resumen"
     con_logo = _poner_logo(hoja)
     for fila in range(1, 5):
@@ -291,7 +331,7 @@ def _hoja_resumen(hoja, datos: dict, filtros: dict, generado: datetime) -> None:
     hoja.column_dimensions["A"].width = 14
     hoja.column_dimensions["B"].width = 34
     hoja.column_dimensions["C"].width = 48
-    hoja["B2"] = "Resultados de LENTE"
+    hoja["B2"] = titulo
     hoja["B2"].font = Font(bold=True, size=18, color=COBALTO)
     hoja["B3"] = "Análisis crítico del discurso: macro, super y microestructura"
     hoja["B3"].font = Font(italic=True, color="4B5563")
@@ -299,9 +339,50 @@ def _hoja_resumen(hoja, datos: dict, filtros: dict, generado: datetime) -> None:
         hoja["A2"] = "LENTE"
         hoja["A2"].font = Font(bold=True, size=14, color=COBALTO)
 
+
+def _rango(filtros: dict) -> str:
     desde, hasta = filtros["desde"], filtros["hasta"]
-    rango = ("todas las fechas" if not desde and not hasta
-             else f"{desde or 'el inicio'} a {hasta or 'hoy'}")
+    return "todas las fechas" if not desde and not hasta else f"{desde or 'el inicio'} a {hasta or 'hoy'}"
+
+
+PORCENTAJES = {"Participación", "Promedio idea principal (macro)", "Promedio organización (super)",
+               "Promedio palabras con carga (micro)"}
+
+
+def _secciones(hoja, secciones: list[tuple[str, list[tuple[str, object]]]], fila: int = 6) -> int:
+    """Bloques «título / clave → valor» en las columnas B y C. Devuelve la siguiente fila libre."""
+    for titulo, pares in secciones:
+        c = hoja.cell(row=fila, column=2, value=titulo)
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = PatternFill("solid", fgColor=COBALTO)
+        hoja.cell(row=fila, column=3).fill = PatternFill("solid", fgColor=COBALTO)
+        fila += 1
+        for clave, valor in pares:
+            hoja.cell(row=fila, column=2, value=clave).font = Font(bold=True, color=TINTA)
+            v = hoja.cell(row=fila, column=3, value="—" if valor is None else valor)
+            v.alignment = Alignment(horizontal="left", wrap_text=True)
+            if isinstance(valor, datetime):
+                v.number_format = "yyyy-mm-dd hh:mm"
+            if clave in PORCENTAJES and valor is not None:
+                v.number_format = "0%"
+            fila += 1
+        fila += 1
+    hoja.cell(row=fila, column=2, value="Los resultados van de 0 a 1 (0 % a 100 %). La hoja «Diccionario» "
+                                        "explica cada columna.").font = Font(italic=True, color="4B5563")
+    return fila + 1
+
+
+def _filtros(filtros: dict, identificar_texto: str) -> tuple[str, list]:
+    return ("Filtros", [
+        ("Fechas de inicio", _rango(filtros)),
+        ("Actividades en curso o abandonadas", "incluidas" if filtros["incompletas"] else "no incluidas"),
+        (identificar_texto, "código (E01, E02…)" if filtros["identificar"] == "codigo" else "nombre"),
+    ])
+
+
+def _hoja_resumen(hoja, datos: dict, filtros: dict, generado: datetime) -> None:
+    curso, r = datos["curso"], datos["resumen"]
+    _cabecera(hoja, "Resultados de LENTE")
     secciones = [
         ("Curso", [
             ("Curso", curso["nombre"]),
@@ -310,12 +391,7 @@ def _hoja_resumen(hoja, datos: dict, filtros: dict, generado: datetime) -> None:
             ("Profesor", curso["profesor"]),
             ("Generado", generado.strftime("%Y-%m-%d %H:%M") + " (hora de Colombia)"),
         ]),
-        ("Filtros", [
-            ("Fechas de inicio", rango),
-            ("Actividades en curso o abandonadas", "incluidas" if filtros["incompletas"] else "no incluidas"),
-            ("Estudiantes identificados por", "código (E01, E02…)" if filtros["identificar"] == "codigo"
-             else "nombre"),
-        ]),
+        _filtros(filtros, "Estudiantes identificados por"),
         ("Resultados", [
             ("Estudiantes activos", r["estudiantes_activos"]),
             ("Participaron (al menos una actividad terminada)", r["participaron"]),
@@ -331,28 +407,10 @@ def _hoja_resumen(hoja, datos: dict, filtros: dict, generado: datetime) -> None:
             ("Puntos ganados", r["puntos"]),
         ]),
     ]
-    porcentajes = {"Participación", "Promedio idea principal (macro)", "Promedio organización (super)",
-                   "Promedio palabras con carga (micro)"}
-    fila = 6
-    for titulo, pares in secciones:
-        c = hoja.cell(row=fila, column=2, value=titulo)
-        c.font = Font(bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", fgColor=COBALTO)
-        hoja.cell(row=fila, column=3).fill = PatternFill("solid", fgColor=COBALTO)
-        fila += 1
-        for clave, valor in pares:
-            hoja.cell(row=fila, column=2, value=clave).font = Font(bold=True, color=TINTA)
-            v = hoja.cell(row=fila, column=3, value="—" if valor is None else valor)
-            v.alignment = Alignment(horizontal="left")
-            if clave in porcentajes and valor is not None:
-                v.number_format = "0%"
-            fila += 1
-        fila += 1
-    hoja.cell(row=fila, column=2, value="Los resultados van de 0 a 1 (0 % a 100 %). La hoja «Diccionario» "
-                                        "explica cada columna.").font = Font(italic=True, color="4B5563")
+    _secciones(hoja, secciones)
 
 
-def _hoja_diccionario(hoja) -> None:
+def _hoja_diccionario(hoja, del_curso: bool = False) -> None:
     hoja.title = "Diccionario"
     _encabezado(hoja, ("columna", "qué significa"))
     for titulo, _, _, explicacion in COLUMNAS:
@@ -361,6 +419,11 @@ def _hoja_diccionario(hoja) -> None:
     hoja.append(["Escala", "Los resultados van de 0 a 1 (en Excel se ven como 0 % a 100 %). "
                            "Una celda vacía significa que no aplica o que aún no hay dato."])
     hoja.append(["Ánimo", "No se exporta: es solo apoyo pedagógico para el profesor (RF-21)."])
+    if del_curso:
+        hoja.append(["Por estudiante", "Una fila por estudiante con sus promedios de las actividades terminadas y, "
+                                       "debajo, una gráfica de barras para compararlos por nivel."])
+        hoja.append(["Detalle por estudiante", "Todos los estudiantes en una hoja, uno debajo del otro: en la franja "
+                                               "azul su resumen y debajo cada actividad que hizo."])
     hoja.column_dimensions["A"].width = 24
     hoja.column_dimensions["B"].width = 100
     for fila in hoja.iter_rows(min_row=2):
@@ -376,14 +439,185 @@ POR_ESTUDIANTE = (
 )
 
 
+def _grafica_comparativa(hoja, n: int) -> None:
+    """Barras horizontales con los tres promedios de cada estudiante, debajo de la tabla."""
+    if n == 0:
+        return
+    from openpyxl.chart import BarChart, Reference, Series
+    from openpyxl.chart.data_source import AxDataSource, StrRef
+    grafica = BarChart()
+    grafica.type = "bar"                                  # barras horizontales: caben los nombres
+    grafica.grouping = "clustered"
+    grafica.title = "Promedio de cada estudiante por nivel (actividades terminadas)"
+    grafica.y_axis.scaling.min, grafica.y_axis.scaling.max = 0, 1
+    grafica.y_axis.number_format = "0%"
+    grafica.y_axis.majorGridlines = None
+    grafica.x_axis.scaling.orientation = "maxMin"         # el primer estudiante arriba, como en la tabla
+    grafica.height = max(7.5, 1.1 * n + 3)                # cm: más alto si hay más estudiantes
+    grafica.width = 24
+    grafica.gapWidth = 60
+    columnas = [c for c, _ in POR_ESTUDIANTE]
+    # Los nombres (o códigos) son texto: strRef, para que el eje muestre los nombres y no 1, 2, 3…
+    nombres = f"'{hoja.title}'!$A$2:$A${n + 1}"
+    for clave, titulo, color in (("promedio_macro", "Idea principal (macro)", COBALTO),
+                                 ("promedio_super", "Organización (super)", "22A559"),
+                                 ("promedio_micro", "Palabras con carga (micro)", "E8603C")):
+        col = columnas.index(clave) + 1
+        serie = Series(Reference(hoja, min_col=col, min_row=2, max_row=n + 1), title=titulo)
+        serie.graphicalProperties.solidFill = color
+        serie.graphicalProperties.line.solidFill = color
+        serie.cat = AxDataSource(strRef=StrRef(f=nombres))
+        grafica.series.append(serie)
+    hoja.add_chart(grafica, f"A{n + 4}")
+    hoja.cell(row=n + 3, column=1, value="Vacío = sin actividades terminadas o idea principal sin revisar "
+                                          "(no cuenta como 0).").font = Font(italic=True, color="4B5563")
+
+
+DETALLE = (("texto", None, 44), ("iniciada", "yyyy-mm-dd hh:mm", 17), ("estado", None, 12),
+           ("paso_donde_quedo", None, 22), ("macro_veredicto", None, 18), ("macro_resultado", "0%", 10),
+           ("super_resultado", "0%", 10), ("micro_resultado", "0%", 10), ("puntos", "0", 8))
+
+
+def _hoja_detalle(hoja, datos: dict) -> None:
+    """Todos los estudiantes en una hoja, uno debajo del otro: su resumen y luego sus actividades."""
+    cobalto, hielo = PatternFill("solid", fgColor=COBALTO), PatternFill("solid", fgColor=HIELO)
+    ancho = len(DETALLE)
+    for i, (_, _, w) in enumerate(DETALLE, start=1):
+        hoja.column_dimensions[get_column_letter(i)].width = w
+    pct = lambda v: "—" if v is None else f"{round(v * 100)} %"   # noqa: E731
+    fila = 1
+    for e, suyas in zip(datos["por_estudiante"], datos["detalle"]):
+        partes = [str(e["estudiante"]), f"{e['grado']}.°" if e["grado"] else "sin grado"]
+        if e["estado"] == "retirado":
+            partes.append("retirado")
+        n = e["actividades_terminadas"]
+        partes += [f"{n} {'terminada' if n == 1 else 'terminadas'}", f"macro {pct(e['promedio_macro'])}",
+                   f"super {pct(e['promedio_super'])}", f"micro {pct(e['promedio_micro'])}", f"{e['puntos']} puntos"]
+        if e["ideas_sin_revisar"]:
+            partes.append(f"{e['ideas_sin_revisar']} idea(s) sin revisar")
+        c = hoja.cell(row=fila, column=1, value=" · ".join(partes))
+        c.font, c.fill = Font(bold=True, color="FFFFFF", size=12), cobalto
+        hoja.merge_cells(start_row=fila, start_column=1, end_row=fila, end_column=ancho)
+        hoja.row_dimensions[fila].height = 20
+        fila += 1
+        if not suyas:
+            hoja.cell(row=fila, column=1, value="Sin actividades en este rango.").font = Font(italic=True,
+                                                                                            color="4B5563")
+            fila += 2
+            continue
+        for i, (clave, _, _) in enumerate(DETALLE, start=1):
+            c = hoja.cell(row=fila, column=i, value=clave)
+            c.font, c.fill = Font(bold=True, color=TINTA), hielo
+        fila += 1
+        for f in suyas:
+            for i, (clave, fmt, _) in enumerate(DETALLE, start=1):
+                c = hoja.cell(row=fila, column=i, value=f[clave])
+                if fmt:
+                    c.number_format = fmt
+            if f["macro_revision_ia"] == "sin revisar":
+                hoja.cell(row=fila, column=5, value="sin revisar").font = Font(italic=True, color="8A4B00")
+            fila += 1
+        fila += 1                                         # una fila en blanco entre estudiantes
+    if not datos["por_estudiante"]:
+        hoja.cell(row=1, column=1, value="El curso no tiene estudiantes en este rango.")
+    hoja.sheet_view.showGridLines = False
+
+
 def xlsx(datos: dict, filtros: dict, generado: datetime) -> bytes:
     libro = Workbook()
     _hoja_resumen(libro.active, datos, filtros, generado)
     _tabla(libro.create_sheet("Actividades"), ENCABEZADOS,
            [[f[c[1]] for c in COLUMNAS] for f in datos["filas"]], tuple(c[2] for c in COLUMNAS))
-    _tabla(libro.create_sheet("Por estudiante"), tuple(c for c, _ in POR_ESTUDIANTE),
+    por_estudiante = libro.create_sheet("Por estudiante")
+    _tabla(por_estudiante, tuple(c for c, _ in POR_ESTUDIANTE),
            [[e[c] for c, _ in POR_ESTUDIANTE] for e in datos["por_estudiante"]],
            tuple(f for _, f in POR_ESTUDIANTE))
+    _grafica_comparativa(por_estudiante, len(datos["por_estudiante"]))
+    _hoja_detalle(libro.create_sheet("Detalle por estudiante"), datos)
+    _hoja_diccionario(libro.create_sheet("Diccionario"), del_curso=True)
+    salida = io.BytesIO()
+    libro.save(salida)
+    return salida.getvalue()
+
+
+# ================================================================ informe de un estudiante
+
+EVOLUCION = (("n", "0"), ("texto", None), ("terminada", "yyyy-mm-dd hh:mm"), ("macro", "0%"),
+             ("super", "0%"), ("micro", "0%"), ("puntos", "0"))
+
+
+def _hoja_evolucion(hoja, filas: list[dict]) -> None:
+    """Las actividades terminadas en orden, con una gráfica de los tres niveles."""
+    hechas = [f for f in filas if f["estado"] == "terminada"]
+    datos = [[i, f["texto"], f["terminada"], f["macro_resultado"], f["super_resultado"], f["micro_resultado"],
+              f["puntos"]] for i, f in enumerate(hechas, start=1)]
+    _tabla(hoja, tuple(c for c, _ in EVOLUCION), datos, tuple(f for _, f in EVOLUCION))
+    hoja.column_dimensions["B"].width = min(hoja.column_dimensions["B"].width, 45)
+    if not datos:
+        hoja.cell(row=3, column=2, value="Aún no hay actividades terminadas en este rango.")
+        return
+    from openpyxl.chart import LineChart, Reference
+    grafica = LineChart()
+    grafica.title = "Evolución por nivel (0 % a 100 %)"
+    grafica.y_axis.title = "Resultado"
+    grafica.x_axis.title = "Actividad terminada (n)"
+    grafica.y_axis.scaling.min, grafica.y_axis.scaling.max = 0, 1
+    grafica.y_axis.number_format = "0%"
+    grafica.height, grafica.width = 8, 18
+    grafica.add_data(Reference(hoja, min_col=4, max_col=6, min_row=1, max_row=len(datos) + 1), titles_from_data=True)
+    grafica.set_categories(Reference(hoja, min_col=1, min_row=2, max_row=len(datos) + 1))
+    for serie, color in zip(grafica.series, (COBALTO, "22A559", "E8603C")):
+        serie.graphicalProperties.line.solidFill = color
+        serie.graphicalProperties.line.width = 28000
+        serie.marker.symbol = "circle"
+    hoja.add_chart(grafica, "I2")
+
+
+def informe_xlsx(est: dict, datos: dict, logros: list[dict], pendientes: list[dict], filtros: dict,
+                 generado: datetime) -> bytes:
+    """Informe de un estudiante: Resumen, Evolución, Actividades y Diccionario."""
+    libro = Workbook()
+    hoja = libro.active
+    _cabecera(hoja, "Informe del estudiante")
+    filas = datos["filas"]
+    hechas = [f for f in filas if f["estado"] == "terminada"]
+    quien = codigo(est["orden"]) if filtros["identificar"] == "codigo" else est["nombre"]
+    secciones = [
+        ("Estudiante", [
+            ("Estudiante", quien),
+            ("Grado", est["grado"]),
+            ("Nivel escolar", est["nivel_escolar"]),
+            ("Estado", "activo" if est["activo"] else "retirado"),
+            ("Curso", est["curso"]),
+            ("Colegio", est.get("institucion") or "—"),
+            ("Año", est["anio"]),
+            ("Profesor", est["profesor"]),
+            ("Generado", generado.strftime("%Y-%m-%d %H:%M") + " (hora de Colombia)"),
+        ]),
+        _filtros(filtros, "Estudiante identificado por"),
+        ("Resultados", [
+            ("Actividades terminadas", len(hechas)),
+            ("En curso", sum(1 for f in filas if f["estado"] == "en curso")),
+            ("Abandonadas", sum(1 for f in filas if f["estado"] == "abandonada")),
+            ("Promedio idea principal (macro)", _promedio(f["macro_resultado"] for f in hechas)),
+            ("Ideas principales sin revisar (no cuentan en el promedio)",
+             sum(1 for f in hechas if f["macro_resultado"] is None)),
+            ("Promedio organización (super)", _promedio(f["super_resultado"] for f in hechas)),
+            ("Promedio palabras con carga (micro)", _promedio(f["micro_resultado"] for f in hechas)),
+            ("Puntos ganados en el rango", sum(f["puntos"] or 0 for f in filas)),
+            ("Puntos totales", est["puntos"]),
+            ("Racha actual (días seguidos)", est["racha"]),
+            ("Mejor racha", est["mejor_racha"]),
+            ("Última actividad", max((f["iniciada"] for f in filas), default=None)),
+        ]),
+        ("Logros ganados", [(g["nombre"], g["descripcion"]) for g in logros] or [("Logros", "aún ninguno")]),
+        ("Textos pendientes en su curso", [(f"{i}.", p["titulo"]) for i, p in enumerate(pendientes, start=1)]
+         or [("Pendientes", "ninguno: va al día")]),
+    ]
+    _secciones(hoja, secciones)
+    _hoja_evolucion(libro.create_sheet("Evolución"), filas)
+    _tabla(libro.create_sheet("Actividades"), ENCABEZADOS,
+           [[f[c[1]] for c in COLUMNAS] for f in filas], tuple(c[2] for c in COLUMNAS))
     _hoja_diccionario(libro.create_sheet("Diccionario"))
     salida = io.BytesIO()
     libro.save(salida)
@@ -410,28 +644,58 @@ def csv_actividades(datos: dict) -> bytes:
     w.writerow(ENCABEZADOS)
     for f in datos["filas"]:
         w.writerow([_celda_csv(f[c[1]]) for c in COLUMNAS])
-    return ("﻿" + salida.getvalue()).encode("utf-8")
+    return (BOM + salida.getvalue()).encode("utf-8")
 
 
 # ================================================================ entrada
 
-def nombre_archivo(curso: str, hoy: date, formato: str) -> str:
+def nombre_archivo(curso: str, hoy: date, formato: str, prefijo: str = "resultados") -> str:
     sin_tildes = unicodedata.normalize("NFKD", curso).encode("ascii", "ignore").decode()
     limpio = re.sub(r"[^A-Za-z0-9]+", "_", sin_tildes).strip("_") or "curso"
-    return f"LENTE_resultados_{limpio}_{hoy:%Y-%m-%d}.{formato}"
+    return f"LENTE_{prefijo}_{limpio}_{hoy:%Y-%m-%d}.{formato}"
+
+
+def _validar_fechas(desde: date | None, hasta: date | None) -> None:
+    if desde and hasta and desde > hasta:
+        raise DatoInvalido("La fecha «desde» no puede ser posterior a «hasta»")
+
+
+async def exportar_estudiante(conn: AsyncConnection, profesor_id: int, estudiante_id: int, formato: str,
+                              identificar: str, desde: date | None, hasta: date | None,
+                              incompletas: bool) -> tuple[bytes, str]:
+    """Informe de un estudiante (Excel con su resumen, evolución y actividades) o sus actividades en CSV."""
+    _validar_fechas(desde, hasta)
+    est = await uno(conn, SQL_ESTUDIANTE_EXPORTAR, {"estudiante": estudiante_id, "profesor": profesor_id})
+    if est is None:
+        raise NoEncontrado("El estudiante")
+    actividades = await varios(conn, SQL_ACTIVIDADES_EXPORTAR,
+                               {"curso": est["curso_id"], "profesor": profesor_id, "desde": desde, "hasta": hasta,
+                                "incompletas": incompletas, "estudiante": estudiante_id})
+    quien = codigo(est["orden"]) if identificar == "codigo" else est["nombre"]
+    datos = {"filas": [fila_actividad(a, quien) for a in actividades]}
+    generado = datetime.now(COLOMBIA).replace(tzinfo=None)
+    filtros = {"desde": desde, "hasta": hasta, "incompletas": incompletas, "identificar": identificar}
+    if formato == "xlsx":
+        logros = await varios(conn, SQL_LOGROS_EXPORTAR, {"estudiante": estudiante_id})
+        pendientes = await varios(conn, SQL_PENDIENTES_EXPORTAR, {"estudiante": estudiante_id})
+        contenido = informe_xlsx(est, datos, logros, pendientes, filtros, generado)
+    else:
+        contenido = csv_actividades(datos)
+    log.info("Exportación de resultados: profesor %s, estudiante %s (curso %s), %s, por %s, %d actividades",
+             profesor_id, estudiante_id, est["curso_id"], formato, identificar, len(datos["filas"]))
+    return contenido, nombre_archivo(quien, generado.date(), formato, prefijo="informe")
 
 
 async def exportar(conn: AsyncConnection, profesor_id: int, curso_id: int, formato: str, identificar: str,
                    desde: date | None, hasta: date | None, incompletas: bool) -> tuple[bytes, str]:
-    if desde and hasta and desde > hasta:
-        raise DatoInvalido("La fecha «desde» no puede ser posterior a «hasta»")
+    _validar_fechas(desde, hasta)
     curso = await uno(conn, SQL_CURSO_EXPORTAR, {"curso": curso_id, "profesor": profesor_id})
     if curso is None:
         raise NoEncontrado("Curso no encontrado")
     p = {"curso": curso_id, "profesor": profesor_id}
     estudiantes = await varios(conn, SQL_ESTUDIANTES_EXPORTAR, p)
     actividades = await varios(conn, SQL_ACTIVIDADES_EXPORTAR,
-                               p | {"desde": desde, "hasta": hasta, "incompletas": incompletas})
+                               p | {"desde": desde, "hasta": hasta, "incompletas": incompletas, "estudiante": None})
     datos = armar(curso, estudiantes, actividades, identificar)
     generado = datetime.now(COLOMBIA).replace(tzinfo=None)
     filtros = {"desde": desde, "hasta": hasta, "incompletas": incompletas, "identificar": identificar}
