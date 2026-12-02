@@ -81,7 +81,7 @@ del colegio son compartidos). Nunca en el código ni en registros.
 |---|---|---|
 | Inicio de sesión y cambio de clave | todos | `POST /auth/login`, `GET /auth/yo`, `POST /auth/cambiar-clave` |
 | Panel de administración | administrador | `GET /admin/resumen`, `GET/POST /admin/profesores`, `PATCH /admin/profesores/{id}`, `POST /admin/profesores/{id}/clave`, `GET /admin/estudiantes`, `GET/PUT /admin/ajustes` |
-| Mis cursos y estudiantes | profesor | `GET/POST /cursos`, `PATCH /cursos/{id}`, `GET/POST /cursos/{id}/estudiantes`, `GET/PATCH/DELETE /estudiantes/{id}` |
+| Mis cursos y estudiantes | profesor | `GET/POST /cursos`, `PATCH /cursos/{id}`, `GET/POST /cursos/{id}/estudiantes`, `GET/PATCH/DELETE /estudiantes/{id}`, cuentas y carga desde archivo (ver Fase 3 abajo) |
 | Biblioteca de textos | profesor | `GET/POST /textos`, `GET/PATCH /textos/{id}`, `DELETE /textos/{id}` (archivar), `DELETE /textos/{id}/definitivo` (borrar; 409 si ya tiene actividades o la IA lo está preparando: ofrece archivar) |
 | Revisar lo que propuso la IA | profesor | `PATCH /textos/{id}/paquete`, `POST/PATCH/DELETE /textos/{id}/preguntas`, `POST/DELETE /textos/{id}/palabras`, `POST /textos/{id}/preparar`, `POST /textos/{id}/aprobar`, `POST /textos/{id}/revisar` |
 | Modo explicación (resaltados) | profesor | `GET/POST /textos/{id}/resaltados`, `PATCH/DELETE /textos/{id}/resaltados/{id}` (el PATCH cambia nivel o explicación) |
@@ -107,6 +107,24 @@ del colegio son compartidos). Nunca en el código ni en registros.
 - Después usa las mismas rutas de `/actividades/{id}/…` que el modo aula; solo llega a las
   suyas (404 para las demás).
 - En el modo aula el profesor sigue enviando `estudiante_id` en `POST /actividades` (422 si falta).
+
+### Cuentas de estudiantes y carga desde archivo (Fase 3)
+
+- Cada estudiante de `GET /cursos/{id}/estudiantes` trae `usuario` (`null` si no tiene cuenta).
+- `POST /cursos/{id}/estudiantes` ahora **crea también la cuenta** y responde el estudiante con
+  `cuenta: {estudiante_id, nombre, usuario, clave_temporal}`.
+- `POST /estudiantes/{id}/cuenta` (201, 409 si ya tiene) y `POST /estudiantes/{id}/clave`
+  (restablece y desbloquea) responden esa misma `cuenta`.
+- `POST /cursos/{id}/estudiantes/cuentas` crea la de todos los activos que no tienen → lista de cuentas.
+- **La `clave_temporal` llega una sola vez** (el servidor solo guarda su cifrado): mostrarla en
+  una ventana con «Imprimir tarjetas» y «Descargar CSV» generado en el navegador (BOM, «;», y
+  anteponer `'` a celdas que empiecen por `= + - @`). No guardarla en `sessionStorage`.
+- Plantilla: `GET /cursos/{id}/estudiantes/plantilla?formato=xlsx|csv` (archivo con
+  `Content-Disposition`; pedirla con `fetch` y el token, no con un enlace).
+- Carga: `POST /cursos/{id}/estudiantes/carga` multipart con el campo `archivo` (.xlsx o .csv,
+  máx. 1 MB y 500 filas). Sin `?confirmar=true` es solo la **vista previa** (`validas`,
+  `omitidas` con `motivo`, `avisos`); con `?confirmar=true` crea todo o nada y devuelve
+  `creados` y `credenciales`. No enviar `Content-Type` a mano (lo pone el navegador).
 
 ### El administrador viendo los módulos de un profesor
 

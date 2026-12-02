@@ -55,6 +55,24 @@ class ConexionFalsa:
     async def rollback(self):
         pass
 
+    def transaction(self):
+        return _TransaccionFalsa(self)
+
+
+class _TransaccionFalsa:
+    """Registra si la transacción terminó bien o con error (la base real la deshace)."""
+
+    def __init__(self, conexion):
+        self.c = conexion
+
+    async def __aenter__(self):
+        self.c.transacciones = getattr(self.c, "transacciones", []) + ["abierta"]
+        return self
+
+    async def __aexit__(self, tipo, *exc):
+        self.c.transacciones[-1] = "deshecha" if tipo else "confirmada"
+        return False
+
 
 @pytest.fixture
 def cliente():

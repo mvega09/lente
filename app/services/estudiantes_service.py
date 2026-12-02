@@ -18,7 +18,7 @@ from psycopg import AsyncConnection
 from app.core.db import ejecutar, uno, varios
 from app.core.errores import Conflicto, NoEncontrado
 from app.schemas.auth import Actor
-from app.services import actividades_service
+from app.services import actividades_service, cursos_service
 from app.services.admin_service import proponer_usuario, usuario_libre
 
 # Palabras cortas y conocidas, sin tildes ni ñ (el usuario de la base solo admite a-z)
@@ -205,3 +205,29 @@ async def abrir_propia(conn: AsyncConnection, actor: Actor, texto_id: int) -> di
         antes = next(a for a in lista if a["estado"] != "terminada")
         raise Conflicto(f"Primero termina «{antes['titulo']}».")
     return await actividades_service.abrir(conn, actor, actor.estudiante_id, texto_id)
+
+
+# ================================================================ cuentas desde el curso (Fase 3)
+
+SQL_SIN_CUENTA_DEL_CURSO = """
+SELECT e.id
+  FROM lente.estudiantes e JOIN lente.cursos c ON c.id = e.curso_id
+ WHERE e.curso_id = %(curso)s AND c.profesor_id = %(profesor)s AND e.activo AND e.usuario_id IS NULL
+ ORDER BY e.nombre
+"""
+
+
+async def agregar_con_cuenta(conn: AsyncConnection, profesor_id: int, curso_id: int,
+                             nombre: str, grado: int | None) -> dict:
+    """Agregar un estudiante ya le crea su cuenta; la clave se muestra una sola vez."""
+    nuevo = await cursos_service.crear_estudiante(conn, profesor_id, curso_id, nombre, grado)
+    cuenta = await crear_cuenta(conn, profesor_id, nuevo["id"])
+    return await cursos_service.obtener_estudiante(conn, profesor_id, nuevo["id"]) | {"cuenta": cuenta}
+
+
+async def cuentas_para_todos(conn: AsyncConnection, profesor_id: int, curso_id: int) -> list[dict]:
+    """Crea la cuenta de cada estudiante activo del curso que aún no tiene (cursos ya creados)."""
+    await cursos_service.obtener_curso(conn, profesor_id, curso_id)       # 404 si el curso no es suyo
+    async with conn.transaction():
+        return [await crear_cuenta(conn, profesor_id, f["id"])
+                for f in await varios(conn, SQL_SIN_CUENTA_DEL_CURSO, {"curso": curso_id, "profesor": profesor_id})]

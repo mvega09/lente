@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from app.core.errores import NoEncontrado
-from app.services import cursos_service
+from app.services import cursos_service, estudiantes_service
 from tests.conftest import ConexionFalsa, cabeceras
 
 ESTUDIANTE = {"id": 5, "nombre": "Luis", "curso_id": 2, "curso": "7°B", "grado": 7, "grado_texto": "7°",
@@ -29,14 +29,16 @@ def test_listar_cursos_usa_el_profesor_del_token(cliente, monkeypatch):
 
 
 def test_estudiante_solo_con_nombre(cliente, monkeypatch):
+    # Fase 3: agregar un estudiante también le crea su cuenta (la clave se ve una sola vez)
     async def falso(conn, profesor_id, curso_id, nombre, grado):
         assert (profesor_id, curso_id, nombre, grado) == (7, 2, "Luis", None)
-        return ESTUDIANTE
+        return ESTUDIANTE | {"cuenta": {"estudiante_id": ESTUDIANTE["id"], "nombre": "Luis",
+                                        "usuario": "luis", "clave_temporal": "rana-nube-47"}}
 
-    monkeypatch.setattr(cursos_service, "crear_estudiante", falso)
+    monkeypatch.setattr(estudiantes_service, "agregar_con_cuenta", falso)
     r = cliente.post("/cursos/2/estudiantes", headers=cabeceras(), json={"nombre": "Luis"})
     assert r.status_code == 201
-    assert r.json()["nivel_escolar"] == "secundaria"
+    assert r.json()["nivel_escolar"] == "secundaria" and r.json()["cuenta"]["usuario"] == "luis"
 
 
 def test_grado_fuera_de_rango_422(cliente):

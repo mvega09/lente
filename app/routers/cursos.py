@@ -1,12 +1,12 @@
 """Cursos y estudiantes del profesor (RF-03, RF-05, RF-20). Solo rol 'profesor'."""
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, File, Query, Response, UploadFile, status
 
 from app.core.deps import Conn, Profesor
-from app.schemas.cursos import (CuentaEstudiante, CursoCambios, CursoNuevo, CursoSalida,
-                                EstudianteCambios, EstudianteNuevo, EstudianteSalida)
+from app.schemas.cursos import (CuentaEstudiante, CursoCambios, CursoNuevo, CursoSalida, EstudianteCambios,
+                                EstudianteCreado, EstudianteNuevo, EstudianteSalida, ResultadoCarga)
 from app.services import cursos_service as svc
-from app.services import estudiantes_service
+from app.services import carga_estudiantes, estudiantes_service
 
 router = APIRouter(tags=["cursos y estudiantes"])
 
@@ -37,10 +37,40 @@ async def listar_estudiantes(curso_id: int, yo: Profesor, conn: Conn):
     return await svc.listar_estudiantes(conn, yo.id, curso_id)
 
 
-@router.post("/cursos/{curso_id}/estudiantes", response_model=EstudianteSalida,
-             status_code=status.HTTP_201_CREATED, summary="Agregar estudiante solo con su nombre (RF-03)")
+@router.post("/cursos/{curso_id}/estudiantes", response_model=EstudianteCreado,
+             status_code=status.HTTP_201_CREATED,
+             summary="Agregar estudiante solo con su nombre (RF-03); se le crea su cuenta (clave visible una vez)")
 async def crear_estudiante(curso_id: int, datos: EstudianteNuevo, yo: Profesor, conn: Conn):
-    return await svc.crear_estudiante(conn, yo.id, curso_id, datos.nombre, datos.grado)
+    return await estudiantes_service.agregar_con_cuenta(conn, yo.id, curso_id, datos.nombre, datos.grado)
+
+
+TIPOS = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+         "csv": "text/csv; charset=utf-8"}
+
+
+@router.get("/cursos/{curso_id}/estudiantes/plantilla", response_class=Response,
+            summary="Descargar la plantilla para cargar estudiantes (nombre_completo y grado)")
+async def plantilla_estudiantes(curso_id: int, yo: Profesor, conn: Conn,
+                                formato: str = Query("xlsx", pattern="^(xlsx|csv)$")):
+    await svc.obtener_curso(conn, yo.id, curso_id)            # 404 si el curso no es suyo
+    contenido = carga_estudiantes.plantilla_xlsx() if formato == "xlsx" else carga_estudiantes.plantilla_csv()
+    return Response(contenido, media_type=TIPOS[formato],
+                    headers={"Content-Disposition": f'attachment; filename="LENTE_plantilla_estudiantes.{formato}"'})
+
+
+@router.post("/cursos/{curso_id}/estudiantes/carga", response_model=ResultadoCarga,
+             summary="Cargar estudiantes desde la plantilla: vista previa (confirmar=false) o crear (confirmar=true)")
+async def cargar_estudiantes(curso_id: int, yo: Profesor, conn: Conn,
+                             archivo: UploadFile = File(description="Plantilla llena, .xlsx o .csv (máximo 1 MB)"),
+                             confirmar: bool = False):
+    contenido = await archivo.read(carga_estudiantes.MAX_BYTES + 1)
+    return await carga_estudiantes.cargar(conn, yo.id, curso_id, archivo.filename or "", contenido, confirmar)
+
+
+@router.post("/cursos/{curso_id}/estudiantes/cuentas", response_model=list[CuentaEstudiante],
+             summary="Crear la cuenta de todos los estudiantes del curso que aún no tienen (claves visibles una vez)")
+async def cuentas_para_todos(curso_id: int, yo: Profesor, conn: Conn):
+    return await estudiantes_service.cuentas_para_todos(conn, yo.id, curso_id)
 
 
 @router.get("/estudiantes/{estudiante_id}", response_model=EstudianteSalida, summary="Ver un estudiante")

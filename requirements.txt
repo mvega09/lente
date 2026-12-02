@@ -3,6 +3,7 @@ fastapi[standard]>=0.115
 psycopg[binary,pool]>=3.2
 pydantic-settings>=2.4
 pyjwt>=2.9
+openpyxl>=3.1        # plantilla y carga de estudiantes (Fase 3) y hoja de validación con el docente
 
 # Worker de IA
 ollama>=0.5
@@ -18,4 +19,3 @@ es_core_news_md @ https://github.com/explosion/spacy-models/releases/download/es
 mkdocs-material>=9.5
 pytest>=8.3
 pglast>=7.0          # valida la sintaxis SQL en las pruebas, sin base de datos
-openpyxl>=3.1        # hoja de validación con el docente (scripts/validacion_docente.py)

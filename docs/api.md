@@ -74,7 +74,10 @@ pide algo de otro profesor recibe **404** (RNF-05).
 | `GET` | `/cursos/{curso_id}` | Ver un curso |
 | `PATCH` | `/cursos/{curso_id}` | Modificar o desactivar un curso |
 | `GET` | `/cursos/{curso_id}/estudiantes` | Estudiantes del curso (RF-05) |
-| `POST` | `/cursos/{curso_id}/estudiantes` | Agregar estudiante solo con su nombre (RF-03) |
+| `POST` | `/cursos/{curso_id}/estudiantes` | Agregar estudiante solo con su nombre (RF-03); se le crea su cuenta (clave visible una vez) |
+| `POST` | `/cursos/{curso_id}/estudiantes/carga` | Cargar estudiantes desde la plantilla: vista previa (confirmar=false) o crear (confirmar=true) |
+| `POST` | `/cursos/{curso_id}/estudiantes/cuentas` | Crear la cuenta de todos los estudiantes del curso que aún no tienen (claves visibles una vez) |
+| `GET` | `/cursos/{curso_id}/estudiantes/plantilla` | Descargar la plantilla para cargar estudiantes (nombre_completo y grado) |
 | `GET` | `/estudiantes/{estudiante_id}` | Ver un estudiante |
 | `PATCH` | `/estudiantes/{estudiante_id}` | Editar nombre, grado (RF-20), curso o activar/desactivar (RF-03) |
 | `DELETE` | `/estudiantes/{estudiante_id}` | Desactivar estudiante (se conserva su historial) |

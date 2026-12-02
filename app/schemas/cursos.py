@@ -41,6 +41,8 @@ class EstudianteCambios(BaseModel):
 class EstudianteSalida(BaseModel):
     id: int
     nombre: str
+    # Usuario con el que entra el estudiante; vacío = aún no tiene cuenta
+    usuario: str | None = None
     curso_id: int
     curso: str
     grado: int | None
@@ -73,3 +75,31 @@ class CuentaEstudiante(BaseModel):
     nombre: str
     usuario: str
     clave_temporal: str
+
+
+class EstudianteCreado(EstudianteSalida):
+    """Estudiante recién agregado con su cuenta: la clave se muestra UNA sola vez."""
+
+    cuenta: CuentaEstudiante
+
+
+class FilaCarga(BaseModel):
+    fila: int = Field(description="Número de fila en el archivo (la 1 es el encabezado)")
+    nombre: str
+    grado: int | None
+
+
+class FilaOmitida(BaseModel):
+    fila: int
+    nombre: str | None
+    motivo: str
+
+
+class ResultadoCarga(BaseModel):
+    """Vista previa (confirmar=false) o resumen de la carga (confirmar=true)."""
+
+    validas: list[FilaCarga]
+    omitidas: list[FilaOmitida]
+    avisos: list[str]
+    creados: int = 0
+    credenciales: list[CuentaEstudiante] = Field(default=[], description="Solo al confirmar; se muestran UNA vez")

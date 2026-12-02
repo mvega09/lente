@@ -43,9 +43,12 @@ RETURNING id
 _COLUMNAS_ESTUDIANTE = """
 SELECT e.id, e.nombre, e.curso_id, e.curso, e.grado, e.grado_texto, e.nivel_escolar, e.estado,
        e.puntos, e.nivel, e.racha, e.mejor_racha,
-       p.porcentaje_macro, p.porcentaje_super, p.porcentaje_micro
+       p.porcentaje_macro, p.porcentaje_super, p.porcentaje_micro,
+       cu.usuario
   FROM lente.vista_estudiantes e
   LEFT JOIN lente.vista_progreso p ON p.estudiante_id = e.id
+  LEFT JOIN lente.estudiantes x ON x.id = e.id
+  LEFT JOIN lente.usuarios cu ON cu.id = x.usuario_id
 """
 
 SQL_ESTUDIANTES_CURSO = _COLUMNAS_ESTUDIANTE + """

@@ -35,3 +35,15 @@ profesor.
 
 **Decisiones del equipo (1 de diciembre de 2026):** una sola vez por texto, orden fijo y sin
 fecha límite (en el piloto las actividades se hacen en clase, el mismo día).
+
+## Carga de estudiantes desde archivo y credenciales (Fase 3)
+
+| Requisito | Decía (v1.1) | Dice ahora |
+|---|---|---|
+| RF-03 Estudiantes | El profesor agrega estudiantes de uno en uno | También **desde una plantilla** (Excel o CSV: `nombre_completo` y `grado`). Primero ve una vista previa con las filas que entran y las que no (y por qué: ejemplo sin borrar, nombre vacío o inválido, grado fuera de 3 a 11, repetido en el archivo o ya en el curso). Al confirmar se crean todos con su cuenta, **todo o nada**. Máximo 500 filas y 1 MB |
+| RF-03 Cuentas | — | Al agregar un estudiante (uno a uno o por archivo) se le crea la cuenta. Botón para crear la de todos los que aún no tienen |
+| RNF-05 Seguridad | — | Las claves temporales se muestran **una sola vez**; el servidor solo guarda su cifrado. El profesor las imprime en tarjetas o las descarga en CSV (generado en su navegador, con las celdas que empiezan por `= + - @` neutralizadas). Si se pierde una, se restablece |
+
+**Decisiones del equipo (1 de diciembre de 2026):** usuario = primer nombre + primer apellido
+(con número si se repite, p. ej. `ana.duque2`); clave de dos palabras y dos dígitos; sin cambio
+obligatorio en el primer ingreso; en LENTE no queda ninguna copia legible de las claves.
