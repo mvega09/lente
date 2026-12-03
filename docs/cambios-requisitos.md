@@ -84,3 +84,10 @@ el logo se puede imprimir); el ánimo no se exporta.
 **Decisiones del equipo (2 de diciembre de 2026):** la fuente es ese documento; el «ejemplo» son
 las preguntas orientadoras del propio documento (no se inventan noticias de ejemplo); por ahora
 no se registra cuántas veces se abre la ayuda (necesitaría una migración).
+
+## Prueba de carga con 12 estudiantes (migración 005)
+
+| Requisito | Decía (v1.1) | Dice ahora |
+|---|---|---|
+| RNF-01 Rendimiento | La revisión de la idea en 15 s o menos (p95) con 1, 5 y 20 estudiantes | Medido con 12 a la vez ([Prueba de carga](prueba-carga.md)): sin errores y nadie se queda bloqueado («Seguir sin la revisión»), pero la VM-IA (solo CPU) revisa ≈ 4–5 ideas por minuto: en una ráfaga, 1 o 2 la reciben antes de 30 s y el resto en su resultado (mediana 74–96 s, máximo 3 min). Se revisa **una idea a la vez** (`OLLAMA_NUM_PARALLEL=1`) y el análisis de ánimo espera a que no haya revisiones de estudiantes |
+| RF-10 / RF-16 Resultado | — | Corregido un cruce: si el estudiante pulsaba «Ver mi resultado» justo cuando llegaba su revisión, la nota de la idea quedaba incompleta. La migración completa las que quedaron así |

@@ -131,7 +131,7 @@ def test_terminar_no_espera_a_la_ia_y_deja_la_idea_sin_revisar():
 
 def test_revision_tardia_completa_el_resultado_y_suma_puntos():
     cuerpo = _funcion(ESQUEMA, "guardar_revision_idea")
-    assert "x.estado = 'terminada' AND x.resultado_macro IS NULL" in cuerpo
+    assert "v_act.estado = 'terminada' AND v_act.resultado_macro IS NULL" in cuerpo
     assert "puntos_ganados = puntos_ganados + v_puntos" in cuerpo
     assert "UPDATE estudiantes SET puntos = puntos + v_puntos" in cuerpo
     # La variable no se llama como un alias de tabla (PL/pgSQL lo rechazaría por ambiguo)
@@ -142,7 +142,7 @@ def test_una_sola_preparacion_y_despues_de_las_revisiones():
     cuerpo = _funcion(ESQUEMA, "tomar_trabajo_ia")
     assert cuerpo.index("pg_advisory_xact_lock") < cuerpo.index("FOR v_id IN")
     assert "o.tarea = 'preparar_texto' AND o.estado = 'procesando'" in cuerpo
-    assert "o.tarea = 'revisar_idea' AND o.estado IN ('pendiente','procesando')" in cuerpo
+    assert "o.tarea = 'revisar_idea' AND (o.estado = 'procesando' OR (o.estado = 'pendiente'" in cuerpo
 
 
 def test_reintentos_de_revisiones_fallidas():
@@ -157,3 +157,32 @@ def test_migracion_004_corrige_datos_y_agrega_ajuste():
     assert "SET veredicto_ia = NULL, es_correcta = NULL" in M004
     assert "SET resultado_macro = NULL" in M004
     assert "DELETE" not in M004.upper().replace("ON DELETE", "")     # no borra datos
+
+
+# ---------------------------------------------------------------- 005 (prueba de carga)
+
+M005 = (RAIZ / "db" / "migraciones" / "005_carga_aula.sql").read_text(encoding="utf-8")
+
+
+def test_la_revision_bloquea_la_actividad_antes_de_guardarse():
+    # Cruce encontrado con 12 estudiantes: «terminar» y la revisión deben esperarse.
+    cuerpo = _funcion(ESQUEMA, "guardar_revision_idea")
+    bloqueo = cuerpo.index("FOR UPDATE OF x")
+    assert bloqueo < cuerpo.index("UPDATE respuestas SET estado_ia = 'lista'")
+    assert "x.estado = 'terminada'" not in cuerpo        # el filtro ya no va en el bloqueo
+    # terminar_actividad también bloquea la actividad antes de leer la revisión
+    terminar = _funcion(ESQUEMA, "terminar_actividad")
+    assert terminar.index("FOR UPDATE") < terminar.index("SELECT estado_ia, veredicto_ia")
+
+
+def test_el_animo_espera_a_las_revisiones_de_los_estudiantes():
+    cuerpo = _funcion(ESQUEMA, "tomar_trabajo_ia")
+    assert "tarea = 'revisar_idea' OR NOT EXISTS" in cuerpo        # todo lo demás espera
+    assert "o.disponible_desde <= now()" in cuerpo                 # una reprogramada no frena
+
+
+def test_migracion_005_completa_las_notas_sin_borrar_datos():
+    assert "a.estado = 'terminada' AND a.resultado_macro IS NULL AND r.estado_ia = 'lista'" in M005
+    assert "UPDATE estudiantes e SET puntos = e.puntos + t.total" in M005
+    assert "ON CONFLICT DO NOTHING" in M005
+    assert "DELETE" not in M005.upper().replace("ON DELETE", "")

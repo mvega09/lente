@@ -17,6 +17,7 @@ nav:
   - Worker de IA: worker.md
   - Hoja de ruta: hoja-de-ruta.md
   - Tiempos de la IA: benchmark-ia.md
+  - Prueba de carga (12 estudiantes): prueba-carga.md
   - Operación del servidor: operacion.md
   - Comandos de consulta: comandos.md
   - Cambios a los requisitos: cambios-requisitos.md

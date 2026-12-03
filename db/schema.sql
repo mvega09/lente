@@ -660,10 +660,16 @@ BEGIN
   UPDATE cola_ia c SET estado = 'procesando', intentos = c.intentos + 1, tomado_en = now()
    WHERE c.id = (SELECT id FROM cola_ia
                   WHERE estado = 'pendiente' AND disponible_desde <= now()
+                    -- Una sola preparación de noticia a la vez
                     AND (tarea <> 'preparar_texto' OR NOT EXISTS (
+                          SELECT 1 FROM cola_ia o WHERE o.tarea = 'preparar_texto' AND o.estado = 'procesando'))
+                    -- Preparar y analizar el ánimo solo cuando ningún estudiante espera su
+                    -- revisión: la VM-IA solo tiene CPU y mezclarlas hace más lentas las
+                    -- revisiones (prueba de carga de 12 estudiantes, migración 005)
+                    AND (tarea = 'revisar_idea' OR NOT EXISTS (
                           SELECT 1 FROM cola_ia o
-                           WHERE (o.tarea = 'preparar_texto' AND o.estado = 'procesando')
-                              OR (o.tarea = 'revisar_idea' AND o.estado IN ('pendiente','procesando'))))
+                           WHERE o.tarea = 'revisar_idea'
+                             AND (o.estado = 'procesando' OR (o.estado = 'pendiente' AND o.disponible_desde <= now()))))
                   ORDER BY prioridad, disponible_desde, id
                   FOR UPDATE SKIP LOCKED LIMIT 1)
   RETURNING c.*;
@@ -682,6 +688,12 @@ DECLARE v_resp bigint; v_cuerpo text; v_ok boolean;
 BEGIN
   SELECT respuesta_id INTO v_resp FROM cola_ia WHERE id = p_trabajo AND tarea = 'revisar_idea';
   IF v_resp IS NULL THEN RAISE EXCEPTION 'El trabajo % no es una revisión de idea', p_trabajo; END IF;
+  -- Se bloquea la actividad ANTES de guardar la revisión, igual que terminar_actividad():
+  -- si el estudiante pulsa «Ver mi resultado» en el mismo instante, una espera a la otra.
+  -- Sin esto las dos podían cruzarse y ninguna completaba la nota (migración 005).
+  SELECT x.* INTO v_act FROM actividades x JOIN respuestas r ON r.actividad_id = x.id
+   WHERE r.id = v_resp
+   FOR UPDATE OF x;
   SELECT t.cuerpo INTO v_cuerpo FROM respuestas r
     JOIN actividades a ON a.id = r.actividad_id JOIN textos t ON t.id = a.texto_id
    WHERE r.id = v_resp;
@@ -695,10 +707,7 @@ BEGIN
   UPDATE cola_ia SET estado = 'lista', terminada_en = now() WHERE id = p_trabajo;
 
   -- Revisión que llega después de terminar: se completa el resultado de la idea
-  SELECT x.* INTO v_act FROM actividades x JOIN respuestas r ON r.actividad_id = x.id
-   WHERE r.id = v_resp AND x.estado = 'terminada' AND x.resultado_macro IS NULL
-   FOR UPDATE OF x;
-  IF FOUND THEN
+  IF v_act.estado = 'terminada' AND v_act.resultado_macro IS NULL THEN
     SELECT curso_id INTO v_curso FROM estudiantes WHERE id = v_act.estudiante_id;
     r_macro := CASE p_veredicto WHEN 'coincide' THEN 1 WHEN 'coincide_en_parte' THEN 0.5 ELSE 0 END;
     v_puntos := round(r_macro * coalesce((ajuste('puntos_por_acierto', v_curso))::int, 20));
