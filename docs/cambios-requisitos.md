@@ -73,3 +73,14 @@ fallo de la IA (pasan a sin revisar y se vuelven a revisar). Los puntos ya entre
 
 **Decisiones del equipo (2 de diciembre de 2026):** sin informe en PDF por ahora (el Excel con
 el logo se puede imprimir); el ánimo no se exporta.
+
+## Ayudas teóricas «¿Qué es esto?» (Fase 6)
+
+| Requisito | Decía (v1.1) | Dice ahora |
+|---|---|---|
+| RF-19 Adaptación por grado | Instrucciones de cada paso según el nivel escolar | Además, cada paso (idea principal, organización, lenguaje) tiene el botón **«¿Qué es esto?»**: una explicación corta y las preguntas orientadoras, adaptadas a primaria, secundaria o media. Abrirla no cambia puntos ni pasos |
+| Validez del estudio | — | El contenido sale **solo** del documento «Explicación para los compañeros de la teoría de Van Dijk» ([copia textual](teoria-van-dijk.md)); no se agregan conceptos ni ejemplos. En media (el piloto) las preguntas son las del documento palabra por palabra, comprobado por las pruebas. Las versiones de primaria y secundaria las revisan Julián y Paula ([Ayudas teóricas](ayudas-teoricas.md)) |
+
+**Decisiones del equipo (2 de diciembre de 2026):** la fuente es ese documento; el «ejemplo» son
+las preguntas orientadoras del propio documento (no se inventan noticias de ejemplo); por ahora
+no se registra cuántas veces se abre la ayuda (necesitaría una migración).

@@ -20,6 +20,8 @@ nav:
   - Operación del servidor: operacion.md
   - Comandos de consulta: comandos.md
   - Cambios a los requisitos: cambios-requisitos.md
+  - Ayudas teóricas: ayudas-teoricas.md
+  - Teoría de Van Dijk: teoria-van-dijk.md
 
 markdown_extensions:
   - admonition

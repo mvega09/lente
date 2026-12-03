@@ -18,6 +18,7 @@ from psycopg import AsyncConnection
 
 from app.core.db import ejecutar, uno, varios
 from app.core.errores import Conflicto, DatoInvalido, NoEncontrado
+from app.core.ayudas import ayuda
 from app.core.grados import instruccion
 from app.schemas.auth import Actor
 
@@ -213,7 +214,8 @@ def _normalizar(t: str) -> str:
 
 def _vista(act: dict, preguntas: list[dict] | None = None, palabras_esperadas: int | None = None) -> dict:
     return {**act, "instruccion": instruccion(act["nivel_escolar"], act["paso"]),
-            "preguntas": preguntas or [], "palabras_esperadas": palabras_esperadas}
+            "preguntas": preguntas or [], "palabras_esperadas": palabras_esperadas,
+            "ayuda": ayuda(act["nivel_escolar"], act["paso"])}
 
 
 # ================================================================ flujo

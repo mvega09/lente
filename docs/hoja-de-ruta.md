@@ -29,7 +29,7 @@ Basada en el *Levantamiento de requerimientos v1.1 (IA)*, el esquema
 | 8 | Progreso y estadísticas | RF-06, RF-07, RF-08 | `/estudiantes/{id}/progreso`, `/estudiantes/{id}/historial` | Hecho* |
 | 9 | Resaltado y explicación | RF-13, RF-14 | `/textos/{id}/resaltados` | Hecho* |
 | 10 | Gamificación | RF-18, RNF-08 | Logros en el progreso, `/cursos/{id}/ajustes`, `/admin/ajustes` | Hecho* |
-| 11 | Adaptación por grado | RF-19 | Instrucciones por nivel escolar y preguntas filtradas por dificultad | Hecho* |
+| 11 | Adaptación por grado | RF-19 | Instrucciones por nivel escolar, preguntas filtradas por dificultad y ayudas «¿Qué es esto?» de cada paso ([Ayudas teóricas](ayudas-teoricas.md)) | Hecho* |
 | 12 | Panel del docente y ánimo | RF-21 | `/cursos/{id}/panel`, `/alertas` | Hecho* |
 | 13 | Worker de IA | RF-09, RF-10, RF-21, RNF-08 | Proceso `worker.ia_worker` (modelo y prompts desde `ajustes`) | Primera versión |
 

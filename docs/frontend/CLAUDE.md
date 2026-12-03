@@ -181,6 +181,15 @@ el profesor pega el texto una sola vez con `PATCH /textos/{id}` y `{"cuerpo": ".
 El orden es obligatorio: macro → super → micro → resultado. Un paso fuera de orden responde
 409. Usa siempre el `paso` que devuelve la API para decidir qué mostrar.
 
+**Ayuda «¿Qué es esto?» (Fase 6):** la vista de la actividad (`POST /actividades` y
+`GET /actividades/{id}`) trae `ayuda` con `titulo`, `que_es`, `preguntas` y `fuente`, ya
+adaptada al grado del paso actual (`null` en el resultado). En `Actividad.tsx` el componente
+`CabezaPaso` pone el botón junto a «PASO n · …» y abre una ventana `dialogo-ayuda`
+(se cierra con ENTENDIDO, Escape o tocando fuera). **No escribas teoría en el frontend:** el
+texto sale solo de la API (`app/core/ayudas.py`, tomado del documento de Van Dijk de la clase,
+ver `docs/ayudas-teoricas.md`), por validez del estudio. `src/api/demo.ts` lleva una copia de
+esos mismos textos en `AYUDAS_DEMO`.
+
 1. `POST /actividades` con `{"estudiante_id", "texto_id"}` → `paso`, `cuerpo`, `instruccion`
    (ya adaptada al grado: muéstrala tal cual). Si había una actividad sin terminar, la retoma.
 2. **Macro:** `POST /actividades/{id}/macro` con `{"texto", "codigo_envio", "enviada_en"}`.

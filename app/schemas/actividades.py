@@ -23,6 +23,13 @@ class PreguntaActividad(BaseModel):
     dificultad: int
 
 
+class Ayuda(BaseModel):
+    titulo: str
+    que_es: str = Field(description="Explicación corta tomada del texto de la teoría de Van Dijk")
+    preguntas: list[str] = Field(description="Preguntas orientadoras del mismo texto")
+    fuente: str
+
+
 class ActividadVista(BaseModel):
     id: int
     estudiante_id: int
@@ -40,6 +47,7 @@ class ActividadVista(BaseModel):
     preguntas: list[PreguntaActividad] = Field(default=[], description="Solo en el paso de superestructura")
     palabras_esperadas: int | None = Field(default=None, description="Solo primaria, en el paso micro: "
                                            "pista de cuántas palabras cargadas hay (RF-19)")
+    ayuda: Ayuda | None = Field(default=None, description="«¿Qué es esto?» del paso, adaptada al grado (Fase 6)")
     iniciada_en: datetime
 
 
