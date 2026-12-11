@@ -69,3 +69,16 @@ class PreparacionTexto(BaseModel):
     consejo_micro: str = Field(max_length=200)
     preguntas: list[PreguntaIA] = Field(min_length=3, max_length=4)
     palabras_cargadas: list[PalabraIA] = Field(min_length=1, max_length=8)
+
+
+class EvaluacionAbierta(BaseModel):
+    """Momentos (migración 006): evaluación socrática de una respuesta abierta.
+
+    No da la respuesta correcta: guía con una pregunta. Los cuatro campos suman unas
+    80 palabras (≈ 480 caracteres); el largo lo aplica Ollama como gramática.
+    """
+
+    nivel: Literal["logrado", "en_proceso", "por_mejorar"]
+    fortalezas: str = Field(max_length=170, description="Lo que está bien, dirigido al estudiante (tú)")
+    aspectos_a_mejorar: str = Field(max_length=170, description="Qué le falta, sin dar la respuesta")
+    pregunta_guia: str = Field(max_length=150, description="Una pregunta socrática que lo haga pensar")

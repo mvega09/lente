@@ -110,3 +110,57 @@ def test_reintentar_revisiones_no_detiene_el_worker():
     assert ia_worker.reintentar_revisiones(_ConexionMantenimiento(n=3)) == 3
     assert ia_worker.reintentar_revisiones(_ConexionMantenimiento(psycopg.errors.UndefinedFunction("no existe"))) == 0
     assert ia_worker.reintentar_revisiones(_ConexionMantenimiento(psycopg.OperationalError("caída"))) == 0
+
+
+# ---------------------------------------------------------------- momentos: respuestas abiertas
+
+class _ConexionAbierta:
+    """Devuelve la fila de ia_abiertas y guarda las llamadas a guardar_evaluacion_abierta."""
+
+    def __init__(self, respuesta):
+        self.fila = {"trabajo_id": 1, "pregunta": "¿Por qué analizar los discursos?", "teoria": "Van Dijk…",
+                     "criterios": "Da un ejemplo.", "respuesta": respuesta, "nivel_escolar": "media"}
+        self.guardado = None
+
+    def execute(self, sql, params=None):
+        if "guardar_evaluacion_abierta" in sql:
+            self.guardado = params
+        if "ajuste(" in sql:
+            return SimpleNamespace(fetchone=lambda: {"valor": None})
+        return SimpleNamespace(fetchone=lambda: self.fila)
+
+
+def test_abierta_usa_el_prompt_socratico_y_guarda_la_evaluacion(monkeypatch):
+    from worker.modelos import EvaluacionAbierta
+    pedidos = []
+
+    def falso(modelo, mensajes, esquema, num_predict, cliente=None, keep_alive=None):
+        pedidos.append((mensajes, esquema))
+        return EvaluacionAbierta(nivel="en_proceso", fortalezas="Das un ejemplo.",
+                                 aspectos_a_mejorar="Falta la intención.", pregunta_guia="¿Quién gana con ese mensaje?")
+
+    monkeypatch.setattr(ia_worker, "preguntar", falso)
+    conn = _ConexionAbierta("Porque las noticias muestran solo una parte, como cuando un titular exagera.")
+    ia_worker.evaluar_abierta(conn, 1)
+    mensajes, esquema = pedidos[0]
+    assert esquema is EvaluacionAbierta
+    assert "No des la respuesta correcta" in mensajes[0]["content"]          # tono socrático
+    assert mensajes[-1]["content"].endswith(conn.fila["respuesta"])          # la respuesta al final
+    assert "TEORÍA DE ESTA PARTE" in mensajes[-1]["content"] and "CRITERIOS DEL DOCENTE" in mensajes[-1]["content"]
+    assert conn.guardado[1:5] == ("en_proceso", "Das un ejemplo.", "Falta la intención.", "¿Quién gana con ese mensaje?")
+
+
+def test_abierta_sin_sentido_no_gasta_la_ia(monkeypatch):
+    monkeypatch.setattr(ia_worker, "preguntar", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no debía")))
+    monkeypatch.setattr(ia_worker.revision, "tiene_sentido", lambda r: False)   # el detector se prueba aparte
+    conn = _ConexionAbierta("asdfgh jklñ")
+    ia_worker.evaluar_abierta(conn, 1)
+    assert conn.guardado[1] == "por_mejorar"
+
+
+def test_evaluacion_abierta_es_corta():
+    from worker.modelos import EvaluacionAbierta
+    esquema = EvaluacionAbierta.model_json_schema()["properties"]
+    total = sum(esquema[c]["maxLength"] for c in ("fortalezas", "aspectos_a_mejorar", "pregunta_guia"))
+    assert total <= 500                                       # ≈ 80 palabras en total
+    assert "evaluar_abierta" in ia_worker.TAREAS
