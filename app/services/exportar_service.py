@@ -179,6 +179,81 @@ COLUMNAS = (
 ENCABEZADOS = tuple(c[0] for c in COLUMNAS)
 
 
+# ================================================================ momentos (migración 006)
+# Una fila por estudiante y parte de los momentos 1 y 2. «correctas» y «calificables»
+# cuentan el PRIMER intento de cada ejercicio (lo que se compara en el estudio).
+SQL_MOMENTOS_EXPORTAR = """
+SELECT e.id AS estudiante_id, m.numero AS momento, p.orden, p.titulo, p.minutos_minimos,
+       g.iniciada_en AS iniciada, g.completada_en AS completada,
+       round((extract(epoch FROM g.completada_en - g.iniciada_en) / 60)::numeric, 1) AS minutos,
+       (SELECT count(*) FROM lente.ejercicios j WHERE j.parte_id = p.id AND j.tipo <> 'lectura') AS ejercicios,
+       (SELECT count(DISTINCT r.ejercicio_id) FROM lente.respuestas_ejercicio r
+          JOIN lente.ejercicios j ON j.id = r.ejercicio_id
+         WHERE j.parte_id = p.id AND r.estudiante_id = e.id) AS respondidos,
+       (SELECT count(*) FROM lente.respuestas_ejercicio r JOIN lente.ejercicios j ON j.id = r.ejercicio_id
+         WHERE j.parte_id = p.id AND r.estudiante_id = e.id) AS intentos,
+       (SELECT count(*) FROM lente.respuestas_ejercicio r JOIN lente.ejercicios j ON j.id = r.ejercicio_id
+         WHERE j.parte_id = p.id AND r.estudiante_id = e.id AND r.intento = 1 AND r.es_correcta) AS correctas,
+       (SELECT count(*) FROM lente.respuestas_ejercicio r JOIN lente.ejercicios j ON j.id = r.ejercicio_id
+         WHERE j.parte_id = p.id AND r.estudiante_id = e.id AND r.intento = 1
+           AND r.puntaje IS NOT NULL) AS calificables,
+       (SELECT avg(r.puntaje) FROM lente.respuestas_ejercicio r JOIN lente.ejercicios j ON j.id = r.ejercicio_id
+         WHERE j.parte_id = p.id AND r.estudiante_id = e.id AND r.intento = 1) AS puntaje,
+       (SELECT sum(r.segundos) FROM lente.respuestas_ejercicio r JOIN lente.ejercicios j ON j.id = r.ejercicio_id
+         WHERE j.parte_id = p.id AND r.estudiante_id = e.id) AS segundos
+  FROM lente.estudiantes e
+  JOIN lente.cursos c ON c.id = e.curso_id
+  JOIN lente.momentos m ON m.profesor_id = c.profesor_id
+  JOIN lente.partes p ON p.momento_id = m.id
+  LEFT JOIN lente.progreso_partes g ON g.estudiante_id = e.id AND g.parte_id = p.id
+ WHERE e.curso_id = %(curso)s AND c.profesor_id = %(profesor)s
+ ORDER BY m.numero, e.id, p.orden
+"""
+
+# Respuestas abiertas (abierta_corta y abierta_ia) con la retroalimentación de la IA
+SQL_ABIERTAS_EXPORTAR = """
+SELECT e.id AS estudiante_id, m.numero AS momento, p.orden AS parte, j.tipo, j.enunciado, r.intento,
+       r.contenido->>'texto' AS respuesta, r.nivel_ia, r.fortalezas_ia, r.aspectos_ia, r.pregunta_guia_ia,
+       r.estado_ia, r.puntaje, r.segundos, r.recibida_en
+  FROM lente.respuestas_ejercicio r
+  JOIN lente.ejercicios j ON j.id = r.ejercicio_id
+  JOIN lente.partes p ON p.id = j.parte_id
+  JOIN lente.momentos m ON m.id = p.momento_id
+  JOIN lente.estudiantes e ON e.id = r.estudiante_id
+  JOIN lente.cursos c ON c.id = e.curso_id
+ WHERE e.curso_id = %(curso)s AND c.profesor_id = %(profesor)s AND j.tipo IN ('abierta_corta','abierta_ia')
+ ORDER BY m.numero, e.id, p.orden, j.orden, r.intento
+"""
+
+ESTADOS_PARTE = {"completada": "completada", "en_curso": "en curso", "sin_empezar": "sin empezar"}
+NIVELES_IA = {"logrado": "logrado", "en_proceso": "en proceso", "por_mejorar": "por mejorar"}
+
+# (encabezado, formato en Excel, explicación para «Diccionario»)
+COLUMNAS_MOMENTO = (
+    ("estudiante", None, "Nombre o código del estudiante (E01, E02…), igual que en las otras hojas."),
+    ("parte", "0", "Número de la parte del momento (1, 2, 3…)."),
+    ("titulo_parte", None, "Título de la parte."),
+    ("estado_parte", None, "sin empezar, en curso o completada."),
+    ("abierta", "yyyy-mm-dd hh:mm", "Cuándo abrió la parte por primera vez (desde ahí corre su tiempo mínimo)."),
+    ("completada", "yyyy-mm-dd hh:mm", "Cuándo pasó a la siguiente parte."),
+    ("minutos_en_parte", "0.0", "Minutos entre abrir y completar la parte."),
+    ("minutos_minimos", "0", "Tiempo mínimo que pedía la parte (vacío = sin mínimo)."),
+    ("ejercicios", "0", "Ejercicios de la parte que piden respuesta (no cuenta las lecturas)."),
+    ("respondidos", "0", "Ejercicios que respondió."),
+    ("intentos", "0", "Total de intentos en la parte (cada ejercicio permite los que fijó el docente)."),
+    ("correctas_primer_intento", "0", "Ejercicios bien resueltos en el primer intento."),
+    ("calificados_primer_intento", "0", "Ejercicios calificados en el primer intento (con clave o revisados por la "
+                                        "IA). Los de clave PENDIENTE no cuentan hasta que el docente la complete."),
+    ("puntaje_primer_intento", "0%", "Promedio de 0 a 1 de los primeros intentos calificados."),
+    ("segundos_respondiendo", "0", "Suma del tiempo que tardó en responder cada intento."),
+)
+COLUMNAS_ABIERTAS = (
+    ("estudiante", None), ("momento", "0"), ("parte", "0"), ("tipo", None), ("pregunta", None), ("intento", "0"),
+    ("respuesta", None), ("nivel_ia", None), ("fortalezas_ia", None), ("aspectos_a_mejorar_ia", None),
+    ("pregunta_guia_ia", None), ("puntaje", "0%"), ("segundos", "0"), ("enviada", "yyyy-mm-dd hh:mm"),
+)
+
+
 # ================================================================ datos
 
 def codigo(n: int) -> str:
@@ -279,6 +354,41 @@ def armar(curso: dict, estudiantes: list[dict], actividades: list[dict], identif
 
 
 # ================================================================ Excel
+
+
+def _local(v):
+    """Fecha de la base (con zona) en hora de Colombia, sin zona (Excel no admite zonas)."""
+    return v.astimezone(COLOMBIA).replace(tzinfo=None) if isinstance(v, datetime) and v.tzinfo else v
+
+
+def armar_momentos(estudiantes: list[dict], partes: list[dict], abiertas: list[dict], identificar: str) -> dict:
+    """Filas de las hojas «Momento 1», «Momento 2» y «Respuestas abiertas» (vacío = sin momentos)."""
+    quien = {e["id"]: (codigo(i) if identificar == "codigo" else e["nombre"])
+             for i, e in enumerate(estudiantes, start=1)}
+    por_momento: dict[int, list[dict]] = {}
+    for f in partes:
+        estado = "completada" if f["completada"] else "en_curso" if f["iniciada"] else "sin_empezar"
+        por_momento.setdefault(f["momento"], []).append({
+            "estudiante": quien.get(f["estudiante_id"], "?"), "parte": f["orden"], "titulo_parte": f["titulo"],
+            "estado_parte": ESTADOS_PARTE[estado], "abierta": _local(f["iniciada"]),
+            "completada": _local(f["completada"]), "minutos_en_parte": _num(f["minutos"]),
+            "minutos_minimos": f["minutos_minimos"], "ejercicios": f["ejercicios"],
+            "respondidos": f["respondidos"], "intentos": f["intentos"],
+            "correctas_primer_intento": f["correctas"], "calificados_primer_intento": f["calificables"],
+            "puntaje_primer_intento": None if f["puntaje"] is None else round(float(f["puntaje"]), 2),
+            "segundos_respondiendo": f["segundos"]})
+    filas_abiertas = [{
+        "estudiante": quien.get(a["estudiante_id"], "?"), "momento": a["momento"], "parte": a["parte"],
+        "tipo": "abierta con IA" if a["tipo"] == "abierta_ia" else "abierta corta",
+        "pregunta": a["enunciado"].replace("**", ""), "intento": a["intento"], "respuesta": a["respuesta"],
+        "nivel_ia": NIVELES_IA.get(a["nivel_ia"]) if a["nivel_ia"] else (
+            "sin revisar" if a["estado_ia"] == "fallida" else "en revisión" if a["estado_ia"] else None),
+        "fortalezas_ia": a["fortalezas_ia"], "aspectos_a_mejorar_ia": a["aspectos_ia"],
+        "pregunta_guia_ia": a["pregunta_guia_ia"],
+        "puntaje": None if a["puntaje"] is None else float(a["puntaje"]),
+        "segundos": a["segundos"], "enviada": _local(a["recibida_en"])} for a in abiertas]
+    return {"por_momento": por_momento, "abiertas": filas_abiertas}
+
 
 def _encabezado(hoja, columnas: tuple[str, ...], fila: int = 1) -> None:
     relleno = PatternFill("solid", fgColor=COBALTO)
@@ -410,7 +520,7 @@ def _hoja_resumen(hoja, datos: dict, filtros: dict, generado: datetime) -> None:
     _secciones(hoja, secciones)
 
 
-def _hoja_diccionario(hoja, del_curso: bool = False) -> None:
+def _hoja_diccionario(hoja, del_curso: bool = False, con_momentos: bool = False) -> None:
     hoja.title = "Diccionario"
     _encabezado(hoja, ("columna", "qué significa"))
     for titulo, _, _, explicacion in COLUMNAS:
@@ -419,6 +529,14 @@ def _hoja_diccionario(hoja, del_curso: bool = False) -> None:
     hoja.append(["Escala", "Los resultados van de 0 a 1 (en Excel se ven como 0 % a 100 %). "
                            "Una celda vacía significa que no aplica o que aún no hay dato."])
     hoja.append(["Ánimo", "No se exporta: es solo apoyo pedagógico para el profesor (RF-21)."])
+    if con_momentos:
+        hoja.append([])
+        hoja.append(["Hojas «Momento 1» y «Momento 2»", "Una fila por estudiante y parte del momento "
+                     "(teoría y práctica). Columnas:"])
+        for titulo, _, explicacion in COLUMNAS_MOMENTO:
+            hoja.append([titulo, explicacion])
+        hoja.append(["Respuestas abiertas", "Cada respuesta abierta de los momentos con la retroalimentación de la "
+                     "IA (logrado, en proceso o por mejorar; fortalezas, aspectos a mejorar y pregunta guía)."])
     if del_curso:
         hoja.append(["Por estudiante", "Una fila por estudiante con sus promedios de las actividades terminadas y, "
                                        "debajo, una gráfica de barras para compararlos por nivel."])
@@ -534,7 +652,16 @@ def xlsx(datos: dict, filtros: dict, generado: datetime) -> bytes:
            tuple(f for _, f in POR_ESTUDIANTE))
     _grafica_comparativa(por_estudiante, len(datos["por_estudiante"]))
     _hoja_detalle(libro.create_sheet("Detalle por estudiante"), datos)
-    _hoja_diccionario(libro.create_sheet("Diccionario"), del_curso=True)
+    momentos = datos.get("momentos") or {"por_momento": {}, "abiertas": []}
+    for numero, filas in sorted(momentos["por_momento"].items()):
+        _tabla(libro.create_sheet(f"Momento {numero}"), tuple(c for c, _, _ in COLUMNAS_MOMENTO),
+               [[f[c] for c, _, _ in COLUMNAS_MOMENTO] for f in filas], tuple(f for _, f, _ in COLUMNAS_MOMENTO))
+    if momentos["abiertas"]:
+        _tabla(libro.create_sheet("Respuestas abiertas"), tuple(c for c, _ in COLUMNAS_ABIERTAS),
+               [[f[c] for c, _ in COLUMNAS_ABIERTAS] for f in momentos["abiertas"]],
+               tuple(f for _, f in COLUMNAS_ABIERTAS))
+    _hoja_diccionario(libro.create_sheet("Diccionario"), del_curso=True,
+                      con_momentos=bool(momentos["por_momento"]))
     salida = io.BytesIO()
     libro.save(salida)
     return salida.getvalue()
@@ -697,6 +824,10 @@ async def exportar(conn: AsyncConnection, profesor_id: int, curso_id: int, forma
     actividades = await varios(conn, SQL_ACTIVIDADES_EXPORTAR,
                                p | {"desde": desde, "hasta": hasta, "incompletas": incompletas, "estudiante": None})
     datos = armar(curso, estudiantes, actividades, identificar)
+    if formato == "xlsx":
+        # Momentos 1 y 2: una hoja por momento y otra con las respuestas abiertas (migración 006)
+        datos["momentos"] = armar_momentos(estudiantes, await varios(conn, SQL_MOMENTOS_EXPORTAR, p),
+                                           await varios(conn, SQL_ABIERTAS_EXPORTAR, p), identificar)
     generado = datetime.now(COLOMBIA).replace(tzinfo=None)
     filtros = {"desde": desde, "hasta": hasta, "incompletas": incompletas, "identificar": identificar}
     contenido = xlsx(datos, filtros, generado) if formato == "xlsx" else csv_actividades(datos)
