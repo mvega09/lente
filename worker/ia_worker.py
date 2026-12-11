@@ -22,7 +22,7 @@ from pydantic import BaseModel
 
 from app.core.config import get_settings
 from worker import gramatica, prompts, revision
-from worker.modelos import Animo, PreparacionTexto, RevisionIdea
+from worker.modelos import Animo, EvaluacionAbierta, PreparacionTexto, RevisionIdea
 
 log = logging.getLogger("lente.worker")
 settings = get_settings()
@@ -256,10 +256,41 @@ def analizar_animo(conn: psycopg.Connection, trabajo_id: int) -> None:
     log.info("analizar_animo %s: %s", trabajo_id, res.animo)
 
 
+PREGUNTA_SIN_SENTIDO = "¿Qué quieres decir con tu respuesta? Escríbela con tus palabras, en frases completas."
+
+
+def evaluar_abierta(conn: psycopg.Connection, trabajo_id: int) -> None:
+    """Momentos: evaluación socrática de una respuesta abierta (abierta_ia). Sin nombres (RNF-06)."""
+    d = conn.execute("SELECT * FROM ia_abiertas WHERE trabajo_id = %s", (trabajo_id,)).fetchone()
+    if d is None:
+        raise ValueError("No se encontraron datos de la respuesta abierta")
+    respuesta = d["respuesta"] or ""
+    if not revision.tiene_sentido(respuesta):
+        # Teclazos o letras al azar: no se gasta la IA (y no puede aprobarlos por error)
+        conn.execute("SELECT guardar_evaluacion_abierta(%s, %s, %s, %s, %s, %s)",
+                     (trabajo_id, "por_mejorar", "", "Tu respuesta todavía no se entiende.", PREGUNTA_SIN_SENTIDO, 0))
+        log.info("evaluar_abierta %s: por_mejorar sin IA (la respuesta no tiene palabras reconocibles)", trabajo_id)
+        return
+    inicio = time.perf_counter()
+    ev = preguntar(
+        modelo_validacion(conn),
+        prompts.mensajes_evaluar_abierta(d["pregunta"], d["teoria"], d["criterios"], respuesta,
+                                         d["nivel_escolar"], ajuste(conn, "ia_instrucciones_evaluar_abierta")),
+        EvaluacionAbierta,
+        num_predict=260,
+        keep_alive=settings.ollama_keep_alive_validacion,
+    )
+    ms = int((time.perf_counter() - inicio) * 1000)
+    conn.execute("SELECT guardar_evaluacion_abierta(%s, %s, %s, %s, %s, %s)",
+                 (trabajo_id, ev.nivel, ev.fortalezas, ev.aspectos_a_mejorar, ev.pregunta_guia, ms))
+    log.info("evaluar_abierta %s: %s en %d ms", trabajo_id, ev.nivel, ms)
+
+
 TAREAS = {
     "revisar_idea": revisar_idea,
     "preparar_texto": preparar_texto,
     "analizar_animo": analizar_animo,
+    "evaluar_abierta": evaluar_abierta,
 }
 
 

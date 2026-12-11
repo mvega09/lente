@@ -90,6 +90,33 @@ pide algo de otro profesor recibe **404** (RNF-05).
 |---|---|---|
 | `GET` | `/estudiantes/yo` | Mi perfil: nombre, curso, puntos, nivel y racha |
 | `GET` | `/estudiantes/yo/actividades` | Mis actividades: los textos activos en mi curso, en orden, con su estado |
+| `POST` | `/estudiantes/yo/ejercicios/{ejercicio_id}/respuestas` | Responder un ejercicio (un intento; sin duplicados con codigo_envio) |
+| `GET` | `/estudiantes/yo/momentos` | Mis momentos habilitados, con el estado de cada parte (el 3 es «Mis actividades») |
+| `GET` | `/estudiantes/yo/partes/{parte_id}` | Abrir una parte (desde ahí corre su tiempo mínimo; retomarla no lo reinicia) |
+| `POST` | `/estudiantes/yo/partes/{parte_id}/completar` | Continuar: la base exige todo respondido Y el tiempo mínimo cumplido (si no, 409) |
+| `GET` | `/estudiantes/yo/respuestas/{respuesta_id}` | Mi respuesta, para ver si ya llegó la retroalimentación de la IA |
+
+### Momentos
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/cursos/{curso_id}/momentos` | Qué momentos están habilitados en el curso |
+| `GET` | `/cursos/{curso_id}/momentos/seguimiento` | En qué parte va cada estudiante: estado, tiempos y aciertos del primer intento |
+| `PUT` | `/cursos/{curso_id}/momentos/{numero}` | Habilitar o bloquear un momento en el curso |
+| `PATCH` | `/ejercicios/{ejercicio_id}` | Editar un ejercicio; al completar la clave se recalifican las respuestas guardadas |
+| `DELETE` | `/ejercicios/{ejercicio_id}` | Borrar un ejercicio sin respuestas |
+| `GET` | `/estudiantes/{estudiante_id}/momentos/respuestas` | Respuestas de un estudiante en los momentos, con la retroalimentación de la IA |
+| `GET` | `/momentos` | Mis momentos 1 y 2 con sus partes y ejercicios (el 3 es el análisis de noticias de siempre) |
+| `POST` | `/momentos` | Crear un momento vacío (1 o 2) para llenarlo en el editor |
+| `POST` | `/momentos/cargar-base` | Cargar el contenido base de los momentos 1 y 2 (docx de Julián); no toca uno que ya exista |
+| `PATCH` | `/momentos/respuestas/{respuesta_id}` | Corregir a mano una respuesta (por ejemplo, una celda de la tabla) |
+| `PATCH` | `/momentos/{momento_id}` | Cambiar el título o la descripción |
+| `PUT` | `/momentos/{momento_id}/orden` | Cambiar el orden de las partes |
+| `POST` | `/momentos/{momento_id}/partes` | Agregar una parte al final del momento |
+| `PATCH` | `/partes/{parte_id}` | Editar título, teoría o tiempo mínimo ("minutos_minimos": null = sin tiempo mínimo) |
+| `DELETE` | `/partes/{parte_id}` | Borrar una parte que ningún estudiante ha abierto |
+| `POST` | `/partes/{parte_id}/ejercicios` | Agregar un ejercicio al final de la parte (clave vacía = PENDIENTE) |
+| `PUT` | `/partes/{parte_id}/orden` | Cambiar el orden de los ejercicios |
 
 ### Salud
 

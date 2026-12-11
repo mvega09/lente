@@ -105,3 +105,35 @@ def mensajes_analizar_animo(respuesta_abierta: str | None, macro, super_, micro,
             f"Lo que escribió: {respuesta_abierta or '(nada)'}"
         )},
     ]
+
+
+# ---------------------------------------------------------------- momentos (migración 006)
+
+SISTEMA_ABIERTA = (
+    "Eres un tutor de Lengua Castellana para estudiantes de grado 10. Evalúa la respuesta según la "
+    "teoría de análisis del discurso de Van Dijk (contexto, intención, macroestructura, microestructura, "
+    "ideología, omisión). Responde en JSON: {nivel: 'logrado'|'en_proceso'|'por_mejorar', fortalezas: string, "
+    "aspectos_a_mejorar: string, pregunta_guia: string}. No des la respuesta correcta; guía con una pregunta "
+    "socrática. Lenguaje cercano, máximo 80 palabras en total."
+)
+
+
+def mensajes_evaluar_abierta(pregunta: str, teoria: str | None, criterios: str | None, respuesta: str,
+                             nivel_escolar: str | None = None, instrucciones: str | None = None) -> list[dict]:
+    """La teoría y la pregunta van primero (iguales para todo el curso: caché de prefijo de Ollama);
+    la respuesta del estudiante, al final. El prompt de sistema se edita en ajustes (RNF-08)."""
+    sistema_ = instrucciones.strip() if instrucciones and instrucciones.strip() else SISTEMA_ABIERTA
+    return [
+        {"role": "system", "content": sistema_},
+        {"role": "user", "content": (
+            f"TEORÍA DE ESTA PARTE (lo que el estudiante acaba de leer):\n{teoria or '(sin teoría)'}\n\n"
+            f"PREGUNTA:\n{pregunta}\n\n"
+            f"CRITERIOS DEL DOCENTE:\n{criterios or '(no definidos: usa la teoría y la pregunta)'}\n\n"
+            "- nivel: 'logrado' si cumple los criterios, 'en_proceso' si va bien pero le falta algo importante, "
+            "'por_mejorar' si no responde la pregunta.\n"
+            "- fortalezas, aspectos_a_mejorar y pregunta_guia: dirigidos AL ESTUDIANTE en segunda persona (tú). "
+            "Nunca escribas «el estudiante». No le des la respuesta correcta.\n"
+            f"Lenguaje adecuado para nivel {nivel_escolar or 'media'}.\n\n"
+            f"RESPUESTA DEL ESTUDIANTE:\n{respuesta}"
+        )},
+    ]

@@ -191,7 +191,9 @@ def test_csv_neutraliza_formulas():
 
 def test_filtros_llegan_a_la_consulta_y_aislan_por_profesor():
     _, _, conn = exportar(desde=date(2027, 3, 1), hasta=date(2027, 3, 31), incompletas=False)
-    assert len(conn.consultas) == 3                       # sin una consulta por estudiante
+    # Siempre las mismas consultas, sin una por estudiante: curso, estudiantes, actividades y
+    # (solo en Excel) los momentos 1 y 2 y sus respuestas abiertas (migración 006)
+    assert len(conn.consultas) == 5
     sql, params = conn.consultas[2]
     assert sql == exp.SQL_ACTIVIDADES_EXPORTAR
     assert params == {"curso": 2, "profesor": 7, "desde": date(2027, 3, 1), "hasta": date(2027, 3, 31),
@@ -423,3 +425,60 @@ def test_detalle_por_codigo_sin_nombres():
     hoja = libro(identificar="codigo")["Detalle por estudiante"]
     texto = " ".join(str(c.value) for f in hoja.iter_rows() for c in f if c.value)
     assert "PRUEBA" not in texto and "E01 · 10.°" in texto and "E02 · 10.°" in texto
+
+
+# ---------------------------------------------------------------- momentos (migración 006)
+
+def _partes_momento():
+    from datetime import datetime as dt, timezone
+    t = dt(2027, 1, 18, 13, 0, tzinfo=timezone.utc)
+    return [{"estudiante_id": 1, "momento": 1, "orden": 1, "titulo": "Introducción", "minutos_minimos": 10,
+             "iniciada": t, "completada": t, "minutos": 12.5, "ejercicios": 1, "respondidos": 1, "intentos": 1,
+             "correctas": 0, "calificables": 0, "puntaje": None, "segundos": 30},
+            {"estudiante_id": 1, "momento": 2, "orden": 1, "titulo": "Macroestructura", "minutos_minimos": 10,
+             "iniciada": None, "completada": None, "minutos": None, "ejercicios": 3, "respondidos": 0, "intentos": 0,
+             "correctas": 0, "calificables": 0, "puntaje": None, "segundos": None}]
+
+
+def _abiertas():
+    from datetime import datetime as dt, timezone
+    return [{"estudiante_id": 1, "momento": 1, "parte": 3, "tipo": "abierta_ia", "enunciado": "**¿Por qué?**",
+             "intento": 1, "respuesta": "Porque…", "nivel_ia": "en_proceso", "fortalezas_ia": "Bien",
+             "aspectos_ia": "Falta", "pregunta_guia_ia": "¿Quién?", "estado_ia": "lista", "puntaje": 0.5,
+             "segundos": 90, "recibida_en": dt(2027, 1, 18, 13, 30, tzinfo=timezone.utc)}]
+
+
+def test_xlsx_agrega_una_hoja_por_momento_y_las_abiertas():
+    from io import BytesIO
+    from openpyxl import load_workbook
+    estudiantes = [{"id": 1, "nombre": "Ana Pérez", "grado": 10, "activo": True}]
+    datos = exp.armar({"id": 2, "nombre": "10A", "institucion": None, "anio": 2027, "profesor": "Julián"},
+                      estudiantes, [], "nombre")
+    datos["momentos"] = exp.armar_momentos(estudiantes, _partes_momento(), _abiertas(), "nombre")
+    libro = load_workbook(BytesIO(exp.xlsx(datos, {"desde": None, "hasta": None, "incompletas": True,
+                                                   "identificar": "nombre"}, datetime(2027, 1, 18))))
+    assert {"Momento 1", "Momento 2", "Respuestas abiertas"} <= set(libro.sheetnames)
+    assert libro.sheetnames[-1] == "Diccionario"
+    m1 = libro["Momento 1"]
+    assert m1["A1"].value == "estudiante" and m1["D2"].value == "completada" and m1["A2"].value == "Ana Pérez"
+    assert libro["Momento 2"]["D2"].value == "sin empezar"
+    ab = libro["Respuestas abiertas"]
+    assert ab["H2"].value == "en proceso" and ab["E2"].value == "¿Por qué?"
+    dicc = [c.value for c in libro["Diccionario"]["A"]]
+    assert "correctas_primer_intento" in dicc
+
+
+def test_momentos_por_codigo_sin_nombres():
+    estudiantes = [{"id": 1, "nombre": "Ana Pérez", "grado": 10, "activo": True}]
+    m = exp.armar_momentos(estudiantes, _partes_momento(), _abiertas(), "codigo")
+    assert "Ana" not in str(m) and m["por_momento"][1][0]["estudiante"] == "E01"
+
+
+def test_sin_momentos_el_libro_queda_igual():
+    datos = exp.armar({"id": 2, "nombre": "10A", "institucion": None, "anio": 2027, "profesor": "Julián"}, [], [], "nombre")
+    datos["momentos"] = exp.armar_momentos([], [], [], "nombre")
+    from io import BytesIO
+    from openpyxl import load_workbook
+    libro = load_workbook(BytesIO(exp.xlsx(datos, {"desde": None, "hasta": None, "incompletas": True,
+                                                   "identificar": "nombre"}, datetime(2027, 1, 18))))
+    assert not any(n.startswith("Momento") for n in libro.sheetnames)
