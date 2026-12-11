@@ -150,6 +150,10 @@ SELECT t.id AS texto_id, t.titulo, t.fuente, t.tipo, tc.activado_en,
          WHERE a.estudiante_id = e.id AND a.texto_id = t.id AND a.estado = 'terminada'
          ORDER BY a.numero DESC LIMIT 1) hecha ON true
  WHERE e.id = %(estudiante)s
+   -- Momento 3 (análisis de la noticia real): si el docente lo bloquea en el curso, la lista
+   -- queda vacía y tampoco se pueden abrir (abrir_propia usa esta lista). Sin fila, habilitado.
+   AND coalesce((SELECT mc.habilitado FROM lente.momentos_del_curso mc
+                  WHERE mc.curso_id = e.curso_id AND mc.numero = 3), true)
  ORDER BY tc.activado_en, t.id
 """
 
