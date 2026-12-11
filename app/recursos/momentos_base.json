@@ -1,0 +1,529 @@
+{
+  "fuente": "MOMENTO 1.docx y MOMENTO 2.docx (Julián Castro, reunión del 10-dic-2026)",
+  "nota": "Ningún docx trae las respuestas correctas: las claves vacías quedan PENDIENTES para que el docente las complete desde el editor. Las palabras clave de la tabla del Momento 1 salen de las respuestas resaltadas en verde.",
+  "momentos": [
+    {
+      "numero": 1,
+      "titulo": "Teoría: ¿leemos la realidad o la versión que alguien nos cuenta?",
+      "descripcion": "Bienvenida y explicación de la teoría de Van Dijk con textos sobre las semillas transgénicas. Tres partes de unos 10 minutos.",
+      "partes": [
+        {
+          "titulo": "Introducción: el mismo tema contado de dos maneras",
+          "minutos_minimos": 10,
+          "contenido": "## ¿Estamos leyendo la realidad o la versión que alguien nos cuenta?\n\nTodos los días estamos en contacto con diferentes discursos: noticias, publicaciones en redes sociales, columnas de opinión, comentarios, videos y conversaciones. A través de ellos conocemos acontecimientos, construimos opiniones y nos formamos ideas sobre lo que sucede a nuestro alrededor. Sin embargo, pocas veces nos detenemos a pensar quién está detrás de esos mensajes, por qué nos cuenta las cosas de determinada manera, qué pretende conseguir con sus palabras y qué información decide mostrar u omitir.\n\nPensemos, por ejemplo, en un tema como las semillas transgénicas. Un medio de comunicación podría presentar esta tecnología como un avance científico capaz de mejorar la producción de alimentos y contribuir a enfrentar el hambre mundial. Otro, en cambio, podría destacar sus posibles riesgos para la biodiversidad, la agricultura tradicional y la autonomía de los campesinos. Aunque ambos hablen del mismo asunto, la manera de organizar la información, seleccionar los acontecimientos y utilizar determinadas expresiones puede llevar al lector a construir interpretaciones diferentes.\n\nEsto nos permite comprender que leer no consiste únicamente en reconocer palabras o identificar información. También implica preguntarnos cómo se construye un mensaje, qué perspectiva presenta y qué elementos pueden estar influyendo en nuestra interpretación. Un texto puede ofrecer información verdadera y, aun así, presentar una visión parcial de la realidad. Por eso, es importante aprender a leer de manera crítica, sin aceptar automáticamente todo lo que encontramos.",
+          "ejercicios": [
+            {
+              "tipo": "lectura",
+              "enunciado": "Lee los dos textos. Los dos hablan del mismo tema.",
+              "datos": {
+                "texto": "**Texto A. Una apuesta por la innovación agrícola**\n\nLas semillas transgénicas representan una alternativa tecnológica para modernizar la agricultura. Sus defensores destacan su potencial para mejorar determinados cultivos, enfrentar algunas plagas y contribuir a la productividad del sector agrícola.\n\n**Texto B. Una preocupación por el futuro del campo**\n\nLa expansión de las semillas transgénicas genera preocupación entre sectores campesinos y ambientalistas, quienes advierten sobre la dependencia de los agricultores frente a las empresas proveedoras y los posibles efectos sobre la diversidad agrícola."
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            }
+          ]
+        },
+        {
+          "titulo": "Contexto y macroestructura",
+          "minutos_minimos": 10,
+          "contenido": "En este sentido, los aportes del lingüista neerlandés **Teun** **A. van Dijk** nos ofrecen herramientas fundamentales para comprender cómo funciona el discurso y cómo se relaciona con el contexto social. Desde sus planteamientos podemos analizar no solamente qué dice un texto, sino también cómo lo dice, quién lo produce, a quién se dirige, con qué propósito y desde qué perspectiva presenta los acontecimientos.\n\nUno de los primeros aspectos que debemos reconocer es que ningún discurso aparece aislado. Detrás de cada mensaje existe un contexto: una situación, unos participantes, unos intereses, unas circunstancias sociales y culturales que pueden influir en su construcción. Por eso, al leer una noticia o una columna de opinión, conviene preguntarnos quién habla, desde qué posición lo hace, a quién se dirige y qué intención comunicativa podría tener. No es lo mismo informar sobre un acontecimiento que buscar convencer al público, generar preocupación, defender una postura o cuestionar una decisión.\n\nTambién es necesario observar cómo se organiza la información. Van Dijk plantea el concepto de **macroestructura**, que nos permite identificar el sentido global de un texto, es decir, su tema principal y las ideas más importantes que se desarrollan. En una noticia, por ejemplo, no todos los datos tienen la misma relevancia: el medio selecciona algunos acontecimientos, les da mayor importancia y deja otros en un segundo plano. Así, podemos preguntarnos: ¿qué idea quiere que recordemos el lector?, ¿qué información aparece destacada y cuál queda relegada?",
+          "ejercicios": [
+            {
+              "tipo": "ordenar",
+              "enunciado": "**Lee las siguientes ideas relacionadas con las semillas transgénicas. Todas contienen información importante, pero no todas tienen el mismo peso para construir el sentido global de un texto.** **Organiza las ideas de cada grupo desde la más importante hasta la menos importante.**\n\n**Texto A. Las semillas transgénicas como alternativa para transformar la agricultura**",
+              "datos": {
+                "items": [
+                  "El uso de semillas transgénicas también ha impulsado el desarrollo de investigaciones sobre genética, biotecnología y mejoramiento de cultivos, campos científicos que buscan ampliar las posibilidades de producción y adaptación de las especies vegetales.",
+                  "Los defensores de esta tecnología sostienen que su incorporación, acompañada de investigación científica y políticas agrícolas adecuadas, podría contribuir a mejorar la productividad y fortalecer la capacidad de los sistemas agrícolas para responder a condiciones ambientales cambiantes.",
+                  "Algunas variedades modificadas genéticamente han sido diseñadas para desarrollar características específicas, como tolerancia a determinados herbicidas o resistencia frente a ciertas plagas, lo que puede facilitar algunas labores agrícolas y reducir pérdidas en determinados contextos.",
+                  "El desarrollo de semillas transgénicas representa una de las apuestas de la biotecnología moderna para responder a los desafíos de la agricultura, especialmente ante el crecimiento de la población, las dificultades climáticas y la necesidad de mejorar la disponibilidad de alimentos."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "ordenar",
+              "enunciado": "**Lee las siguientes ideas relacionadas con las semillas transgénicas. Todas contienen información importante, pero no todas tienen el mismo peso para construir el sentido global de un texto.** **Organiza las ideas de cada grupo desde la más importante hasta la menos importante.**\n\n**Texto B. Los riesgos detrás de las semillas transgénicas**",
+              "datos": {
+                "items": [
+                  "También existen preocupaciones relacionadas con la biodiversidad, la conservación de variedades tradicionales y los posibles efectos que determinados sistemas de cultivo pueden generar sobre los ecosistemas, aspectos que requieren evaluaciones científicas según cada contexto.",
+                  "Las organizaciones y comunidades que cuestionan esta tecnología consideran que las decisiones sobre su implementación no deberían depender únicamente de los indicadores de productividad, sino incorporar las consecuencias sociales, ambientales y culturales que pueden afectar a las comunidades rurales.",
+                  "La expansión de los cultivos transgénicos ha generado debates sobre sus posibles consecuencias ambientales, económicas y sociales, especialmente por la manera en que su comercialización y utilización pueden transformar las relaciones entre agricultores, empresas proveedoras y sistemas tradicionales de producción.",
+                  "Algunos sectores críticos advierten que la dependencia de semillas comercializadas por grandes compañías podría reducir la autonomía de ciertos agricultores, especialmente cuando deben adquirir nuevas semillas para cada ciclo productivo o asumir condiciones comerciales que limitan sus decisiones."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "completar_tabla",
+              "enunciado": "Completa el cuadro comparativo de los dos textos: escribe en cada casilla vacía lo que corresponde al Texto A y al Texto B.",
+              "datos": {
+                "columnas": [
+                  "Aspecto",
+                  "Texto A",
+                  "Texto B"
+                ],
+                "filas": [
+                  [
+                    "Tema central",
+                    null,
+                    null
+                  ],
+                  [
+                    "Idea que predomina",
+                    null,
+                    null
+                  ],
+                  [
+                    "Aspectos destacados",
+                    null,
+                    null
+                  ],
+                  [
+                    "Aspectos menos desarrollados",
+                    null,
+                    null
+                  ],
+                  [
+                    "Imagen general que construye",
+                    null,
+                    null
+                  ]
+                ]
+              },
+              "clave": {
+                "celdas": [
+                  [
+                    null,
+                    [
+                      "transgenic"
+                    ],
+                    [
+                      "transgenic"
+                    ]
+                  ],
+                  [
+                    null,
+                    [
+                      "innovacion",
+                      "productividad"
+                    ],
+                    [
+                      "riesgo",
+                      "precaucion"
+                    ]
+                  ],
+                  [
+                    null,
+                    [
+                      "beneficio"
+                    ],
+                    [
+                      "consecuencia",
+                      "ambiental",
+                      "economic"
+                    ]
+                  ],
+                  [
+                    null,
+                    [
+                      "riesgo"
+                    ],
+                    [
+                      "beneficio"
+                    ]
+                  ],
+                  [
+                    null,
+                    [
+                      "alternativa",
+                      "tecnologic"
+                    ],
+                    [
+                      "precaucion"
+                    ]
+                  ]
+                ]
+              },
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            }
+          ]
+        },
+        {
+          "titulo": "Microestructura, superestructura, ideología y poder",
+          "minutos_minimos": 10,
+          "contenido": "Pero el análisis no termina allí. También debemos prestar atención a las palabras, las expresiones y las relaciones entre las oraciones. Esto se relaciona con la **microestructura**, que permite examinar cómo se construyen las ideas en el nivel local del texto. La elección de adjetivos, verbos, expresiones, comparaciones y formas de nombrar a las personas puede transmitir valoraciones, emociones o posiciones frente a un acontecimiento. No produce la misma impresión decir que un grupo de ciudadanos «se manifestó para exigir sus derechos» que afirmar que «provocó disturbios y alteró el orden». Aunque ambas expresiones puedan referirse a una misma situación, cada una orienta la interpretación de manera diferente.",
+          "ejercicios": [
+            {
+              "tipo": "abierta_corta",
+              "enunciado": "¿QUÉ ADJETIVOS CONSIDERAS QUE PODRIA USAR ALGUIEN AL ESCRIBIR UNA NOTICIA PARA DARLE UN SENTIDO NEGATIVO SOBRE UN ACONTECIMIENTO?",
+              "max_intentos": 1,
+              "datos": {},
+              "clave": null,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "lectura",
+              "enunciado": "Sigue leyendo.",
+              "datos": {
+                "texto": "De igual manera, los textos tienen una organización que responde a ciertas estructuras. En el caso de las noticias, por ejemplo, encontramos una forma particular de presentar los acontecimientos, sus antecedentes, las reacciones de los participantes y otros datos que permiten comprender lo sucedido. Reconocer esta organización nos ayuda a entender cómo se distribuye la información y qué lugar ocupa cada elemento dentro del discurso.\n\nFinalmente, es importante comprender que los discursos también se relacionan con las ideologías, las relaciones de poder y las formas en que los grupos sociales son representados. Las palabras no son completamente neutrales: pueden reforzar determinadas creencias, favorecer una perspectiva, construir una imagen positiva o negativa de alguien e incluso influir en la manera como entendemos un problema. Por eso, analizar un discurso implica observar tanto lo que expresa directamente como aquello que puede sugerir, minimizar o **dejar por fuera.**\n\nA partir de estos planteamientos, el análisis del discurso se convierte en una oportunidad para desarrollar el pensamiento crítico. No se trata de desconfiar de todo lo que leemos ni de asumir que cada texto es falso o manipulado, sino de aprender a formular preguntas, contrastar perspectivas, reconocer intenciones y construir interpretaciones sustentadas en evidencias.\n\n**La herramienta digital que utilizaremos en esta experiencia busca acompañar ese proceso.** A través del análisis de diferentes textos, podremos explorar su tema central, la organización de sus ideas, las expresiones utilizadas, el tono, las perspectivas que presenta y algunos elementos que pueden estar implícitos u omitidos. Sus resultados serán un punto de partida para observar y discutir el discurso, no una respuesta definitiva que debamos aceptar sin reflexión.\n\nEl propósito es que aprendamos a mirar los textos con mayor atención y que, antes de creer, compartir o rechazar un mensaje, seamos capaces de preguntarnos: ¿quién lo dice?, ¿por qué lo dice?, ¿cómo lo dice?, ¿qué busca destacar?, ¿qué deja por fuera y qué interpretación intenta construir?\n\nPorque leer críticamente no es solamente comprender lo que está escrito: es aprender a descubrir lo que hay detrás de las palabras."
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "abierta_ia",
+              "enunciado": "**A partir de esta reflexión, responde:**\n\n**¿Por qué es importante analizar los discursos y reconocer la intención y las perspectivas que presentan los textos que leemos? Explica tu respuesta mediante un ejemplo de una noticia, publicación o situación cotidiana.**",
+              "max_intentos": 2,
+              "criterios_ia": "Una buena respuesta explica por qué es importante analizar los discursos (reconocer la intención y las perspectivas de quien escribe) y lo muestra con un ejemplo concreto de una noticia, una publicación o una situación cotidiana.",
+              "datos": {},
+              "clave": null,
+              "retroalimentacion": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 2,
+      "titulo": "Practicar la teoría: el voto femenino en Estados Unidos",
+      "descripcion": "Macroestructura, microestructura y análisis del discurso con titulares sobre la lucha por el voto de las mujeres.",
+      "partes": [
+        {
+          "titulo": "Introducción y macroestructura",
+          "minutos_minimos": 10,
+          "contenido": "## Introducción. ¿Todos contamos la realidad de la misma manera?\n\nImaginemos que dos periódicos informan sobre una misma situación: un grupo de mujeres estadounidenses reclama el derecho a participar en las elecciones. Uno publica el titular «Mujeres exigen igualdad y participación en la democracia», mientras que otro presenta la noticia como «Mujeres buscan alterar las costumbres y el orden familiar».\n\nAunque ambos hablan del mismo acontecimiento, la manera de presentarlo es diferente. El primero destaca la igualdad y los derechos ciudadanos; el segundo dirige la atención hacia los posibles cambios en las tradiciones sociales. ¿Por qué sucede esto? ¿Acaso las palabras que utilizamos pueden cambiar la manera en que las personas interpretan una situación?\n\nDurante el siglo XIX y comienzos del XX, en Estados Unidos se desarrolló una importante lucha por el reconocimiento del derecho al voto de las mujeres. Mientras algunas organizaciones defendían la igualdad política, diferentes sectores se oponían a esa posibilidad y consideraban que las mujeres debían conservar el papel que tradicionalmente se les había asignado en la sociedad. Finalmente, en 1920 se ratificó la Decimonovena Enmienda, que reconoció el derecho al voto de las mujeres, aunque distintas barreras continuaron impidiendo que muchas mujeres, especialmente afroamericanas, ejercieran ese derecho en igualdad de condiciones.\n\nEste acontecimiento nos permite comprender que los discursos no se limitan a contar lo que sucede. También seleccionan información, organizan ideas, utilizan determinadas expresiones y presentan perspectivas sobre la realidad.\n\nPara estudiar estos fenómenos, el lingüista Teun A. van Dijk propone analizar los discursos desde diferentes niveles. Sus planteamientos nos permiten comprender cómo se construye el significado de un texto, cómo se utilizan las palabras para transmitir determinadas ideas y cómo los mensajes se relacionan con el contexto social en el que aparecen.\n\nA continuación, exploraremos tres aspectos fundamentales de esta teoría: la macroestructura, la microestructura y el análisis global del discurso.\n\n## MACROESTRUCTURA: ¿CUÁL ES EL SENTIDO GLOBAL DE UN TEXTO?\n\nCuando leemos una noticia, encontramos diferentes oraciones, datos, explicaciones y argumentos. Sin embargo, no todos tienen la misma importancia. Algunas ideas permiten comprender el mensaje central, mientras que otras amplían la información o presentan ejemplos.\n\nVan Dijk utiliza el concepto de **macroestructura** para referirse al significado global de un discurso. En otras palabras, es aquello que podemos identificar cuando dejamos de concentrarnos en cada oración por separado y buscamos comprender de qué trata realmente el texto.\n\nPor ejemplo, imaginemos que una noticia señala que las mujeres estadounidenses organizaron reuniones, realizaron manifestaciones, pronunciaron discursos y publicaron artículos para reclamar el derecho al voto. Todas esas acciones pueden resumirse en una idea más general: las mujeres desarrollaron diferentes formas de movilización para conseguir la igualdad política.\n\nAsí, la macroestructura nos permite reconocer qué información es fundamental, cuáles ideas la complementan y cómo se construye el sentido general de un texto.",
+          "ejercicios": [
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Identifica la idea principal**\n\nLee cuidadosamente cada fragmento. Después, selecciona la afirmación que recoge de manera más completa su sentido global, sin limitarse a repetir uno de los datos mencionados.\n\n**Fragmento A**\n\nDurante años, diferentes mujeres estadounidenses participaron en reuniones, organizaron asociaciones, escribieron artículos y realizaron manifestaciones públicas. Estas acciones buscaban llamar la atención de la sociedad sobre la desigualdad política que enfrentaban y conseguir el reconocimiento de su derecho a participar en las elecciones.\n\n¿Cuál de las siguientes opciones representa mejor la idea principal?",
+              "datos": {
+                "opciones": [
+                  "Las mujeres estadounidenses recurrieron a diferentes formas de organización y participación pública para conseguir que sus derechos políticos fueran reconocidos y dejar de ser excluidas de las decisiones electorales.",
+                  "Las asociaciones femeninas concentraron sus esfuerzos en realizar reuniones, escribir publicaciones y organizar manifestaciones para conseguir mayor reconocimiento dentro de sus comunidades.",
+                  "Las mujeres encontraron en las publicaciones y las manifestaciones los únicos mecanismos posibles para expresar su inconformidad frente a las decisiones políticas tomadas por los hombres."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Identifica la idea principal**\n\n**Fragmento B**\n\nAlgunos sectores consideraban que la participación política de las mujeres podía modificar las costumbres familiares. Argumentaban que los hombres ya representaban a sus familias en las decisiones públicas y que las mujeres debían concentrarse principalmente en las responsabilidades del hogar.\n\n¿Cuál de las siguientes opciones sintetiza mejor la postura presentada?",
+              "datos": {
+                "opciones": [
+                  "Los sectores opositores consideraban que la representación política de las familias debía mantenerse en manos de los hombres, debido a las responsabilidades que tradicionalmente se atribuían a las mujeres.",
+                  "La oposición al voto femenino se fundamentaba principalmente en la idea de que las mujeres no tenían suficiente conocimiento sobre el funcionamiento de las elecciones y las instituciones políticas.",
+                  "Algunos sectores defendían la conservación de los roles tradicionales de género y utilizaban la organización familiar como argumento para cuestionar la participación política de las mujeres."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "ordenar",
+              "enunciado": "**Organiza las ideas**\n\nLas siguientes afirmaciones presentan diferentes aspectos de la lucha por el reconocimiento del voto femenino. Numéralas del 1 al 4, comenzando por la idea más general y continuando con aquellas que desarrollan, explican o complementan su contenido.",
+              "datos": {
+                "items": [
+                  "Las mujeres organizaron reuniones, asociaciones y manifestaciones públicas como mecanismos para expresar sus inconformidades y defender sus derechos ciudadanos.",
+                  "La lucha por el voto femenino representaba una búsqueda de reconocimiento de la igualdad política y de participación en las decisiones que afectaban a la sociedad.",
+                  "Estas acciones contribuyeron a visibilizar las condiciones de desigualdad que enfrentaban las mujeres y la necesidad de transformar las restricciones existentes.",
+                  "Las organizaciones difundieron sus argumentos mediante discursos, publicaciones y diferentes formas de movilización para conseguir el respaldo de otros sectores sociales."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            }
+          ]
+        },
+        {
+          "titulo": "Microestructura",
+          "minutos_minimos": 10,
+          "contenido": "## MICROESTRUCTURA: ¿CÓMO INFLUYEN LAS PALABRAS EN LO QUE ENTENDEMOS?\n\nAhora bien, no basta con conocer la idea general de un texto. También es necesario observar cómo se construyen las oraciones y qué recursos se utilizan para transmitir el mensaje.\n\nVan Dijk plantea que la **microestructura** está relacionada con la organización local del significado: las relaciones entre las proposiciones, las oraciones y las expresiones que forman un discurso.\n\nEsto significa que debemos prestar atención a las palabras, los conectores, las expresiones y las valoraciones que aparecen en el texto.\n\nObservemos dos titulares que informan sobre el mismo acontecimiento:\n\n- «Mujeres reclaman el reconocimiento de sus derechos políticos».\n\n- «Mujeres desafían las tradiciones al exigir participar en las elecciones».\n\nEn el primer titular, la palabra reclaman presenta la acción como una exigencia de derechos. En el segundo, la expresión desafían las tradiciones destaca el conflicto con las costumbres existentes. La selección de palabras no es indiferente: puede orientar la interpretación que realiza el lector.\n\nTambién son importantes los conectores, pues permiten establecer relaciones entre las ideas. Expresiones como porque, sin embargo, por lo tanto y aunque indican relaciones de causa, oposición, consecuencia o contraste.\n\nPor ejemplo:\n\n«Las mujeres reclamaban el derecho al voto porque consideraban que debían participar en las decisiones políticas».\n\nEl conector porque introduce una razón que explica la reclamación.\n\nPor eso, estudiar la microestructura nos permite reconocer cómo se relacionan las ideas y cómo las elecciones lingüísticas pueden transmitir una valoración o una perspectiva particular.",
+          "ejercicios": [
+            {
+              "tipo": "relacionar",
+              "enunciado": "**Palabras que cambian el sentido**\n\nRelaciona cada expresión con la interpretación que mejor describe la perspectiva que transmite. Ten en cuenta que algunas expresiones pueden referirse al mismo acontecimiento, pero no necesariamente lo presentan de la misma manera.",
+              "datos": {
+                "izquierda": [
+                  "Reclamar el reconocimiento de la igualdad de derechos.",
+                  "Alterar las costumbres tradicionales mediante nuevas exigencias.",
+                  "Defender la participación ciudadana en las decisiones políticas.",
+                  "Poner en peligro la organización familiar tradicional."
+                ],
+                "derecha": [
+                  "Presenta una transformación social como un posible riesgo para las costumbres establecidas.",
+                  "Presenta la participación como una reivindicación frente a una situación de desigualdad.",
+                  "Destaca la intervención de las personas en los asuntos públicos como parte de sus derechos democráticos.",
+                  "Construye una interpretación negativa del cambio al asociarlo con una posible amenaza para el orden social."
+                ],
+                "titulo_izquierda": "Expresión",
+                "titulo_derecha": "Interpretación"
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Selecciona el tono del mensaje**\n\nLee cada expresión y determina cuál es el tono o valoración que predomina. Ten presente que no todas las afirmaciones que hablan de un acontecimiento expresan necesariamente una opinión sobre él.\n\n«Las mujeres desarrollaron diferentes acciones de movilización para conseguir el reconocimiento de un derecho que durante años les había sido negado».",
+              "datos": {
+                "opciones": [
+                  "Favorable a la reivindicación de los derechos femeninos.",
+                  "Desfavorable a la reivindicación, pues presenta las movilizaciones como una alteración del orden social.",
+                  "Informativo, porque se limita a registrar un dato sin destacar una valoración."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Selecciona el tono del mensaje**\n\nLee cada expresión y determina cuál es el tono o valoración que predomina. Ten presente que no todas las afirmaciones que hablan de un acontecimiento expresan necesariamente una opinión sobre él.\n\n«La participación femenina en las elecciones podía representar una transformación peligrosa para las costumbres y las responsabilidades que tradicionalmente se asignaban a las mujeres».",
+              "datos": {
+                "opciones": [
+                  "Favorable a la reivindicación de los derechos femeninos.",
+                  "Desfavorable a la reivindicación, porque presenta el cambio social como una amenaza.",
+                  "Informativo, porque describe un acontecimiento sin expresar una posición."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Selecciona el tono del mensaje**\n\nLee cada expresión y determina cuál es el tono o valoración que predomina. Ten presente que no todas las afirmaciones que hablan de un acontecimiento expresan necesariamente una opinión sobre él.\n\n«La Decimonovena Enmienda de la Constitución estadounidense fue ratificada en 1920 y reconoció el derecho al voto de las mujeres».",
+              "datos": {
+                "opciones": [
+                  "Favorable a la reivindicación, porque utiliza expresiones que buscan convencer al lector.",
+                  "Desfavorable a la reivindicación, porque cuestiona las consecuencias de la participación política.",
+                  "Predominantemente informativo, porque comunica un acontecimiento histórico sin desarrollar una valoración explícita."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Transforma el mensaje**\n\nLee la expresión inicial y selecciona la alternativa que conserva el acontecimiento, pero lo presenta desde una perspectiva más crítica o desfavorable hacia las acciones de las mujeres.\n\n**Expresión inicial:** «Las mujeres reclamaron el derecho a participar en las elecciones como parte de su lucha por la igualdad política».\n\n¿Cuál de las siguientes reformulaciones modifica la perspectiva del mensaje?",
+              "datos": {
+                "opciones": [
+                  "Las mujeres defendieron la posibilidad de intervenir en las decisiones públicas y obtener el reconocimiento de sus derechos ciudadanos.",
+                  "Las mujeres cuestionaron las formas tradicionales de organización social al insistir en participar en un espacio que históricamente había estado reservado a los hombres.",
+                  "Las mujeres participaron en diferentes movilizaciones para solicitar que se reconociera su derecho a elegir representantes políticos."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            }
+          ]
+        },
+        {
+          "titulo": "Análisis del discurso y cierre",
+          "minutos_minimos": 10,
+          "contenido": "## PARTE 3. ANÁLISIS DEL DISCURSO: ¿QUÉ HAY DETRÁS DE LO QUE SE COMUNICA?\n\nHasta ahora hemos aprendido que un texto tiene un significado global y que las palabras y oraciones contribuyen a construirlo. Sin embargo, para comprender un discurso de manera más completa, también debemos considerar las condiciones sociales en las que se produce.\n\nVan Dijk plantea que el discurso está relacionado con el **contexto**, es decir, con las circunstancias sociales, históricas y comunicativas que influyen en su producción e interpretación. Para analizarlo debemos reconocer quién comunica, a quién se dirige, en qué situación lo hace y con qué propósito.\n\nPor ejemplo, no es lo mismo que una organización de mujeres publique un mensaje para defender el sufragio femenino, a que un grupo opositor publique un texto para cuestionarlo. Aunque ambos se refieran al mismo acontecimiento, sus intereses y perspectivas pueden ser diferentes.\n\nOtro concepto fundamental es la **ideología**. Las ideologías son sistemas de creencias e ideas compartidas por determinados grupos sociales que influyen en la manera en que interpretan el mundo. En los discursos pueden manifestarse mediante argumentos, valoraciones, representaciones y formas de presentar a los diferentes actores sociales.\n\nEsto se relaciona con el **poder**, porque los grupos que tienen mayor capacidad para comunicar y difundir sus ideas pueden influir en la manera en que otras personas comprenden determinados acontecimientos. Por ejemplo, durante el debate sobre el voto femenino, no todos los sectores tenían las mismas posibilidades de hacer escuchar sus argumentos ni de participar en las decisiones políticas.\n\nTambién es importante analizar la **representación de los actores sociales**. Un discurso puede presentar a un grupo como protagonista, víctima, amenaza, responsable o beneficiario de una situación. La manera de nombrar a las personas y describir sus acciones puede influir en la imagen que construye el lector.\n\nFinalmente, debemos observar las **omisiones**: aquello que no se menciona, los argumentos que no se presentan y las voces que quedan excluidas. Analizar un discurso no significa pensar que todo es falso, sino comprender que cualquier mensaje tiene una perspectiva y que es necesario examinarla críticamente.",
+          "ejercicios": [
+            {
+              "tipo": "relacionar",
+              "enunciado": "**Identifica los elementos del discurso**\n\nRelaciona cada concepto con la definición que mejor explica su importancia dentro del análisis del discurso.",
+              "datos": {
+                "izquierda": [
+                  "Contexto",
+                  "Intención comunicativa",
+                  "Ideología",
+                  "Poder",
+                  "Representación",
+                  "Omisión"
+                ],
+                "derecha": [
+                  "Conjunto de creencias, valores e ideas compartidas que pueden orientar la interpretación de la realidad por parte de un grupo social.",
+                  "Capacidad que tienen determinados actores o grupos para influir en las ideas, decisiones y comportamientos de otros sectores de la sociedad.",
+                  "Circunstancias históricas, sociales y comunicativas que permiten comprender las condiciones en las que se produce e interpreta un mensaje.",
+                  "Propósito que orienta la producción de un mensaje y que permite comprender qué busca conseguir quien lo comunica.",
+                  "Forma en que los discursos describen, caracterizan y asignan determinados papeles a las personas o grupos involucrados en un acontecimiento.",
+                  "Ausencia de determinados datos, argumentos o perspectivas que podrían aportar otros elementos para comprender una situación."
+                ],
+                "titulo_izquierda": "Concepto",
+                "titulo_derecha": "Definición"
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_multiple",
+              "enunciado": "**Detecta la perspectiva y lo que se omite**\n\nLee el siguiente titular ficticio y analiza qué interpretación puede construir en el lector.\n\n**«Mujeres desafían las costumbres al exigir participar en las elecciones».**\n\nSelecciona todas las afirmaciones que consideres correctas.",
+              "datos": {
+                "opciones": [
+                  "El titular presenta la participación política de las mujeres como un cuestionamiento a las tradiciones sociales que se encontraban establecidas.",
+                  "El titular desarrolla de manera equilibrada los argumentos de quienes defendían el voto femenino y de quienes se oponían a este derecho.",
+                  "La expresión «desafían las costumbres» puede orientar al lector hacia una interpretación de conflicto entre las demandas femeninas y las tradiciones sociales.",
+                  "La información permite conocer con claridad las razones relacionadas con la igualdad política que motivaron las movilizaciones de las mujeres.",
+                  "El titular podría estar dejando en segundo plano las razones y los argumentos de quienes reclamaban el reconocimiento de sus derechos ciudadanos."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**¿Qué elementos debemos observar?**\n\nLee cada situación y selecciona el concepto que permite analizarla de manera más precisa.\n\nPara comprender una noticia sobre el voto femenino, un estudiante necesita reconocer las condiciones históricas de Estados Unidos, las costumbres de la época y las circunstancias sociales en las que se desarrolló el debate.",
+              "datos": {
+                "opciones": [
+                  "Contexto comunicativo.",
+                  "Microestructura.",
+                  "Supresión."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**¿Qué elementos debemos observar?**\n\nLee cada situación y selecciona el concepto que permite analizarla de manera más precisa.\n\nAl estudiar una columna de opinión, el lector intenta descubrir si su autor pretende convencer a la sociedad, cuestionar una decisión política o defender una determinada posición frente a un acontecimiento.",
+              "datos": {
+                "opciones": [
+                  "Generalización.",
+                  "Intención comunicativa.",
+                  "Representación."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**¿Qué elementos debemos observar?**\n\nLee cada situación y selecciona el concepto que permite analizarla de manera más precisa.\n\nUn grupo de personas interpreta la participación política de las mujeres como una amenaza para las costumbres familiares, mientras que otro la considera una condición necesaria para alcanzar la igualdad ciudadana.",
+              "datos": {
+                "opciones": [
+                  "Ideología.",
+                  "Construcción.",
+                  "Conector."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**¿Qué elementos debemos observar?**\n\nLee cada situación y selecciona el concepto que permite analizarla de manera más precisa.\n\nEn una noticia se presentan ampliamente las opiniones de quienes se oponían al voto femenino, pero no se incluyen los argumentos de las organizaciones que defendían ese derecho.",
+              "datos": {
+                "opciones": [
+                  "Tema global.",
+                  "Omisión.",
+                  "Generalización."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Construye una interpretación**\n\nObserva los dos titulares. Aunque presentan el mismo acontecimiento, utilizan expresiones diferentes para orientar su interpretación.\n\n**Titular A:** «Mujeres reclaman igualdad y participación en la democracia».\n\n**Titular B:** «Mujeres amenazan las tradiciones al exigir participar en la política».\n\nSelecciona la respuesta que mejor completa cada afirmación.\n\nAunque los dos titulares se refieren a la participación política de las mujeres, el elemento que comparten principalmente es:",
+              "datos": {
+                "opciones": [
+                  "La presentación de una misma situación relacionada con las demandas de participación femenina.",
+                  "La defensa de una posición común sobre la conveniencia de reconocer el voto femenino.",
+                  "La utilización de expresiones que valoran positivamente las acciones de las mujeres."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Construye una interpretación**\n\nObserva los dos titulares. Aunque presentan el mismo acontecimiento, utilizan expresiones diferentes para orientar su interpretación.\n\n**Titular A:** «Mujeres reclaman igualdad y participación en la democracia».\n\n**Titular B:** «Mujeres amenazan las tradiciones al exigir participar en la política».\n\nSelecciona la respuesta que mejor completa cada afirmación.\n\nLa diferencia más importante entre las dos formas de presentar el acontecimiento se encuentra en que:",
+              "datos": {
+                "opciones": [
+                  "El primer titular destaca la participación desde los derechos ciudadanos, mientras que el segundo relaciona esa exigencia con una posible amenaza a las tradiciones.",
+                  "El primer titular ofrece información histórica y el segundo presenta exclusivamente datos relacionados con la organización de las elecciones.",
+                  "Ambos titulares presentan la misma perspectiva, pero utilizan palabras diferentes para evitar repetir la información."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "seleccion_unica",
+              "enunciado": "**Construye una interpretación**\n\nObserva los dos titulares. Aunque presentan el mismo acontecimiento, utilizan expresiones diferentes para orientar su interpretación.\n\n**Titular A:** «Mujeres reclaman igualdad y participación en la democracia».\n\n**Titular B:** «Mujeres amenazan las tradiciones al exigir participar en la política».\n\nSelecciona la respuesta que mejor completa cada afirmación.\n\nPara comprender críticamente las diferencias entre estos mensajes, el lector debería:",
+              "datos": {
+                "opciones": [
+                  "Identificar cuál de los dos titulares tiene mayor cantidad de palabras y utilizar ese criterio para establecer cuál ofrece más información.",
+                  "Examinar cómo se organiza la información, qué expresiones se utilizan, cuál es el contexto y qué intención puede orientar cada mensaje.",
+                  "Aceptar la interpretación que aparece primero y utilizarla como referencia para comprender las demás versiones del acontecimiento."
+                ]
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "lectura",
+              "enunciado": "**CIERRE. ¿POR QUÉ APRENDER A ANALIZAR LOS DISCURSOS?**",
+              "datos": {
+                "texto": "La teoría de Van Dijk nos permite comprender que los discursos no son simples conjuntos de palabras. En ellos encontramos ideas que se organizan, expresiones que orientan interpretaciones, perspectivas que representan a determinados grupos y mensajes que se producen dentro de contextos sociales.\n\nPor eso, analizar un discurso significa aprender a observar más allá de lo evidente: reconocer su sentido global, examinar cómo se construyen sus ideas y comprender quién comunica, qué pretende y qué aspectos pueden quedar por fuera."
+              },
+              "clave": null,
+              "max_intentos": 2,
+              "retroalimentacion": null,
+              "criterios_ia": null
+            },
+            {
+              "tipo": "abierta_ia",
+              "enunciado": "**Escribe abierta y ampliamente lo que entendiste**\n\n**Analizar los discursos nos permite…**",
+              "max_intentos": 2,
+              "criterios_ia": "Una buena respuesta completa la frase con lo aprendido: el sentido global (macroestructura), las palabras y sus valoraciones (microestructura), el contexto, la intención, la ideología, el poder, la representación de los actores y las omisiones.",
+              "datos": {},
+              "clave": null,
+              "retroalimentacion": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
