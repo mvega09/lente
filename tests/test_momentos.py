@@ -194,3 +194,45 @@ def test_ruta_completar_devuelve_409_con_el_motivo(cliente, monkeypatch):
     token = crear_token(UsuarioSesion(id=40, rol="estudiante", nombre="Ana", estudiante_id=4))
     r = cliente.post("/estudiantes/yo/partes/10/completar", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 409 and "faltan 4 minutos" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------- reiniciar (pedido de Julián)
+
+def test_reiniciar_devuelve_cuantas_partes_y_404_si_es_ajeno():
+    conn = ConexionFalsa({"n": 2})
+    assert correr(svc.reiniciar(conn, 7, 4, 10, "Se fue la luz")) == 2
+    sql, params = conn.consultas[0]
+    assert "lente.reiniciar_partes" in sql
+    assert params == {"profesor": 7, "estudiante": 4, "parte": 10, "motivo": "Se fue la luz"}
+    with pytest.raises(NoEncontrado):                       # la función devuelve NULL si es de otro profesor
+        correr(svc.reiniciar(ConexionFalsa({"n": None}), 7, 4, 10, None))
+
+
+def test_seguimiento_no_cuenta_minutos_de_una_parte_en_curso():
+    ahora = datetime.now(timezone.utc)
+    fila = {"estudiante_id": 4, "nombre": "Sofía", "parte_id": 10, "momento": 1, "orden": 2, "titulo": "b",
+            "iniciada_en": ahora, "completada_en": None, "minutos": None,
+            "ejercicios": 3, "respondidos": 1, "correctas": 0, "calificables": 0}
+    conn = ConexionFalsa({"id": 3}, [fila])
+    parte = correr(svc.seguimiento(conn, 7, 3))[0]["partes"][0]
+    assert parte["estado"] == "en_curso" and parte["minutos"] is None
+    assert "coalesce(g.completada_en, now())" not in svc.SQL_SEGUIMIENTO
+
+
+def test_ruta_reiniciar_llama_al_servicio_con_su_profesor(cliente, monkeypatch):
+    visto = {}
+
+    async def falso(conn, profesor_id, estudiante_id, parte_id, motivo):
+        visto.update(profesor=profesor_id, estudiante=estudiante_id, parte=parte_id, motivo=motivo)
+        return 3
+
+    monkeypatch.setattr(svc, "reiniciar", falso)
+    r = cliente.post("/estudiantes/4/momentos/reiniciar", json={"parte_id": 10, "motivo": "Sin internet"},
+                     headers=cabeceras("profesor", 7))
+    assert r.status_code == 200 and r.json() == {"partes_reiniciadas": 3}
+    assert visto == {"profesor": 7, "estudiante": 4, "parte": 10, "motivo": "Sin internet"}
+
+
+def test_el_estudiante_no_puede_reiniciarse_solo(cliente):
+    r = cliente.post("/estudiantes/4/momentos/reiniciar", json={"parte_id": 10}, headers=cabeceras("estudiante", 4))
+    assert r.status_code == 403

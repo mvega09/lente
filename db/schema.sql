@@ -5,7 +5,7 @@
 --  LENTE · Base de datos (PostgreSQL 16)
 --  Semillero · Universidad de Manizales
 --
---  Versión 5: 21 tablas (varios cursos por profesor; ajustes por curso; momentos 1, 2 y 3).
+--  Versión 5: 22 tablas (varios cursos por profesor; ajustes por curso; momentos 1, 2 y 3).
 --
 --  Cómo ejecutarlo en el servidor (VM-BD), por SSH:
 --     sudo -u postgres createdb lente
@@ -336,6 +336,21 @@ CREATE TABLE respuestas_ejercicio (
   UNIQUE (ejercicio_id, estudiante_id, intento)
 );
 CREATE INDEX respuestas_ejercicio_por_estudiante ON respuestas_ejercicio(estudiante_id, ejercicio_id);
+
+-- 10g. REINICIOS de un momento: cuando el docente hace volver a empezar a un estudiante desde
+--      una parte, aquí queda copia de su avance y sus respuestas (nada se pierde).
+CREATE TABLE reinicios_momento (
+  id             bigint       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  profesor_id    bigint       NOT NULL REFERENCES usuarios(id),
+  estudiante_id  bigint       NOT NULL REFERENCES estudiantes(id) ON DELETE CASCADE,
+  momento_id     bigint       NOT NULL REFERENCES momentos(id) ON DELETE CASCADE,
+  desde_orden    smallint     NOT NULL,
+  motivo         varchar(300),
+  progreso       jsonb        NOT NULL,
+  respuestas     jsonb        NOT NULL,
+  creado_en      timestamptz  NOT NULL DEFAULT now()
+);
+CREATE INDEX reinicios_momento_por_estudiante ON reinicios_momento(estudiante_id, momento_id);
 
 -- 11. COLA DE LA IA: trabajos pendientes para la IA.
 --     La app deja el trabajo aquí y el programa de IA lo recoge.
@@ -763,6 +778,40 @@ BEGIN
        AND NEW.tipo NOT IN ('abierta_corta','abierta_ia');
   END IF;
   RETURN NEW;
+END $$;
+-- 3.10 MOMENTOS · El docente reinicia a un estudiante desde una parte (se fue la luz, falló el
+--      internet, la plataforma no respondió...): esa parte y las siguientes del mismo momento
+--      vuelven a empezar, con los intentos y el tiempo mínimo en cero. No se pierde nada: lo que
+--      tenía queda guardado en reinicios_momento, con quién lo reinició, cuándo y por qué.
+--      Devuelve cuántas partes reinició, o NULL si la parte o el estudiante son de otro profesor.
+CREATE FUNCTION reiniciar_partes(p_profesor bigint, p_estudiante bigint, p_parte bigint, p_motivo text)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = lente, public AS $$
+DECLARE v_momento bigint; v_orden smallint; v_partes bigint[]; v_progreso jsonb; v_respuestas jsonb; v_n int;
+BEGIN
+  SELECT p.momento_id, p.orden INTO v_momento, v_orden
+    FROM partes p JOIN momentos m ON m.id = p.momento_id
+   WHERE p.id = p_parte AND m.profesor_id = p_profesor;
+  IF v_momento IS NULL OR NOT EXISTS (SELECT 1 FROM estudiantes e JOIN cursos c ON c.id = e.curso_id
+                                       WHERE e.id = p_estudiante AND c.profesor_id = p_profesor) THEN
+    RETURN NULL;
+  END IF;
+  SELECT array_agg(id) INTO v_partes FROM partes WHERE momento_id = v_momento AND orden >= v_orden;
+  PERFORM 1 FROM progreso_partes WHERE estudiante_id = p_estudiante AND parte_id = ANY(v_partes) FOR UPDATE;
+  SELECT coalesce(jsonb_agg(to_jsonb(g) ORDER BY g.iniciada_en), '[]'::jsonb) INTO v_progreso
+    FROM progreso_partes g WHERE g.estudiante_id = p_estudiante AND g.parte_id = ANY(v_partes);
+  SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.id), '[]'::jsonb) INTO v_respuestas
+    FROM respuestas_ejercicio r JOIN ejercicios j ON j.id = r.ejercicio_id
+   WHERE r.estudiante_id = p_estudiante AND j.parte_id = ANY(v_partes);
+  IF v_progreso = '[]'::jsonb AND v_respuestas = '[]'::jsonb THEN
+    RETURN 0;
+  END IF;
+  INSERT INTO reinicios_momento(profesor_id, estudiante_id, momento_id, desde_orden, motivo, progreso, respuestas)
+  VALUES (p_profesor, p_estudiante, v_momento, v_orden, nullif(trim(p_motivo), ''), v_progreso, v_respuestas);
+  DELETE FROM respuestas_ejercicio r USING ejercicios j
+   WHERE j.id = r.ejercicio_id AND r.estudiante_id = p_estudiante AND j.parte_id = ANY(v_partes);
+  DELETE FROM progreso_partes WHERE estudiante_id = p_estudiante AND parte_id = ANY(v_partes);
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  RETURN v_n;
 END $$;
 CREATE TRIGGER ejercicio_responder BEFORE INSERT ON respuestas_ejercicio
   FOR EACH ROW EXECUTE FUNCTION al_responder_ejercicio();

@@ -105,6 +105,7 @@ pide algo de otro profesor recibe **404** (RNF-05).
 | `PUT` | `/cursos/{curso_id}/momentos/{numero}` | Habilitar o bloquear un momento en el curso |
 | `PATCH` | `/ejercicios/{ejercicio_id}` | Editar un ejercicio; al completar la clave se recalifican las respuestas guardadas |
 | `DELETE` | `/ejercicios/{ejercicio_id}` | Borrar un ejercicio sin respuestas |
+| `POST` | `/estudiantes/{estudiante_id}/momentos/reiniciar` | Reiniciar a un estudiante desde una parte (esa y las siguientes del momento) |
 | `GET` | `/estudiantes/{estudiante_id}/momentos/respuestas` | Respuestas de un estudiante en los momentos, con la retroalimentación de la IA |
 | `GET` | `/momentos` | Mis momentos 1 y 2 con sus partes y ejercicios (el 3 es el análisis de noticias de siempre) |
 | `POST` | `/momentos` | Crear un momento vacío (1 o 2) para llenarlo en el editor |
