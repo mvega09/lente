@@ -6,7 +6,9 @@
 --  ejecutar más de una vez. Requiere la 006.
 --
 --  En la VM-BD:
---     sudo -u postgres psql -d lente -v ON_ERROR_STOP=1 -f 007_reiniciar_momentos.sql
+--     sudo -u postgres psql -d lente -v ON_ERROR_STOP=1 < 007_reiniciar_momentos.sql
+--  Con «<» y no con «-f»: con -f el archivo lo abre el usuario postgres, que no puede leer
+--  la carpeta personal de quien hizo git pull y responde «Permission denied».
 --
 --  Qué agrega:
 --   1. Tabla reinicios_momento: copia del avance y las respuestas que tenía el estudiante.
