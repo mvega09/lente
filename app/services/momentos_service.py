@@ -387,7 +387,7 @@ RETURNING numero
 SQL_SEGUIMIENTO = """
 SELECT e.id AS estudiante_id, e.nombre, p.id AS parte_id, m.numero AS momento, p.orden, p.titulo,
        g.iniciada_en, g.completada_en,
-       round((extract(epoch FROM coalesce(g.completada_en, now()) - g.iniciada_en) / 60)::numeric, 1) AS minutos,
+       round((extract(epoch FROM g.completada_en - g.iniciada_en) / 60)::numeric, 1) AS minutos,
        (SELECT count(*) FROM lente.ejercicios j WHERE j.parte_id = p.id AND j.tipo <> 'lectura') AS ejercicios,
        (SELECT count(DISTINCT r.ejercicio_id) FROM lente.respuestas_ejercicio r
           JOIN lente.ejercicios j ON j.id = r.ejercicio_id
@@ -477,10 +477,23 @@ async def seguimiento(conn: AsyncConnection, profesor_id: int, curso_id: int) ->
             "parte_id": f["parte_id"], "momento": f["momento"], "orden": f["orden"], "titulo": f["titulo"],
             "estado": estado_parte(f["iniciada_en"], f["completada_en"]),
             "iniciada_en": f["iniciada_en"], "completada_en": f["completada_en"],
-            "minutos": None if f["iniciada_en"] is None else float(f["minutos"]),
+            # Solo de las partes terminadas: en una «en curso» el reloj seguiría corriendo
+            # aunque el estudiante se haya ido (salían cosas como «5603 min»).
+            "minutos": None if f["minutos"] is None else float(f["minutos"]),
             "ejercicios": f["ejercicios"], "respondidos": f["respondidos"],
             "correctas": f["correctas"], "calificables": f["calificables"]})
     return list(por_estudiante.values())
+
+
+async def reiniciar(conn: AsyncConnection, profesor_id: int, estudiante_id: int, parte_id: int,
+                    motivo: str | None) -> int:
+    """El estudiante vuelve a empezar desde esa parte (y las siguientes del momento). Lo que
+    tenía queda guardado en reinicios_momento: no se pierde nada."""
+    fila = await uno(conn, "SELECT lente.reiniciar_partes(%(profesor)s, %(estudiante)s, %(parte)s, %(motivo)s) AS n",
+                     {"profesor": profesor_id, "estudiante": estudiante_id, "parte": parte_id, "motivo": motivo})
+    if fila is None or fila["n"] is None:
+        raise NoEncontrado("El estudiante o la parte")
+    return fila["n"]
 
 
 async def respuestas_de_estudiante(conn: AsyncConnection, profesor_id: int, estudiante_id: int) -> list[dict]:

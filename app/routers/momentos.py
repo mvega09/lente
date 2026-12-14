@@ -10,7 +10,7 @@ from fastapi import APIRouter, status
 from app.core.deps import Conn, Profesor
 from app.schemas.momentos import (CargaBase, Correccion, Ejercicio, EjercicioCambios, EjercicioNuevo, Habilitar,
                                   Momento, MomentoCambios, MomentoDelCurso, MomentoNuevo, Orden, Parte, ParteCambios,
-                                  ParteNueva, RespuestaDocente, SeguimientoEstudiante)
+                                  ParteNueva, Reiniciado, Reinicio, RespuestaDocente, SeguimientoEstudiante)
 from app.services import momentos_service as svc
 
 router = APIRouter(tags=["momentos"])
@@ -110,6 +110,13 @@ async def seguimiento(curso_id: int, yo: Profesor, conn: Conn):
             summary="Respuestas de un estudiante en los momentos, con la retroalimentación de la IA")
 async def respuestas_de_estudiante(estudiante_id: int, yo: Profesor, conn: Conn):
     return await svc.respuestas_de_estudiante(conn, yo.id, estudiante_id)
+
+
+@router.post("/estudiantes/{estudiante_id}/momentos/reiniciar", response_model=Reiniciado,
+             summary="Reiniciar a un estudiante desde una parte (esa y las siguientes del momento)")
+async def reiniciar(estudiante_id: int, datos: Reinicio, yo: Profesor, conn: Conn):
+    n = await svc.reiniciar(conn, yo.id, estudiante_id, datos.parte_id, datos.motivo)
+    return {"partes_reiniciadas": n}
 
 
 @router.patch("/momentos/respuestas/{respuesta_id}", status_code=NC,

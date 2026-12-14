@@ -110,3 +110,33 @@ def test_nivel_de_la_ia_se_vuelve_puntaje():
     cuerpo = _funcion(ESQUEMA, "guardar_evaluacion_abierta")
     assert "WHEN 'logrado' THEN 1 WHEN 'en_proceso' THEN 0.5 ELSE 0" in cuerpo
     assert "CASE WHEN corregida_por_docente THEN" in cuerpo
+
+
+# ---------------------------------------------------------------- 007: reiniciar un momento
+
+M007 = (RAIZ / "db" / "migraciones" / "007_reiniciar_momentos.sql").read_text(encoding="utf-8")
+
+
+def test_reinicios_en_schema_y_migracion_iguales():
+    assert "CREATE TABLE reinicios_momento (" in ESQUEMA
+    assert "CREATE TABLE IF NOT EXISTS reinicios_momento (" in M007
+    assert _funcion(M007, "reiniciar_partes") == _funcion(ESQUEMA, "reiniciar_partes")
+    m = re.search(r"CREATE FUNCTION reiniciar_partes\(.*?END \$\$;", ESQUEMA, re.S).group(0)
+    pglast.parse_plpgsql(m)
+
+
+def test_migracion_007_se_puede_repetir_y_no_borra_datos():
+    assert "BEGIN;" in M007 and "COMMIT;" in M007
+    assert "DROP TABLE" not in M007 and "DROP SCHEMA" not in M007
+    assert "DELETE FROM" not in M007.split("CREATE OR REPLACE FUNCTION")[0]   # solo dentro de la función
+    assert "GRANT EXECUTE ON FUNCTION reiniciar_partes(bigint,bigint,bigint,text) TO lente_app" in M007
+    assert "REVOKE EXECUTE ON FUNCTION reiniciar_partes(bigint,bigint,bigint,text) FROM PUBLIC" in M007
+
+
+def test_reiniciar_guarda_copia_antes_de_borrar_y_respeta_al_profesor():
+    cuerpo = _funcion(ESQUEMA, "reiniciar_partes")
+    assert "m.profesor_id = p_profesor" in cuerpo and "c.profesor_id = p_profesor" in cuerpo
+    assert "RETURN NULL" in cuerpo                                       # lo ajeno: el servicio responde 404
+    copia = cuerpo.index("INSERT INTO reinicios_momento")
+    assert copia < cuerpo.index("DELETE FROM respuestas_ejercicio") and copia < cuerpo.index("DELETE FROM progreso_partes")
+    assert "orden >= v_orden" in cuerpo                                  # esa parte y las siguientes

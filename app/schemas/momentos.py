@@ -147,7 +147,7 @@ class AvanceParte(BaseModel):
     estado: Literal["sin_empezar", "en_curso", "completada"]
     iniciada_en: datetime | None
     completada_en: datetime | None
-    minutos: float | None = Field(description="De abrir a completar (o hasta ahora si sigue en curso)")
+    minutos: float | None = Field(description="De abrir a completar; vacío si aún no la termina (ver iniciada_en)")
     ejercicios: int
     respondidos: int
     correctas: int = Field(description="Ejercicios calificables bien resueltos en el primer intento")
@@ -180,6 +180,15 @@ class RespuestaDocente(BaseModel):
     aspectos_ia: str | None
     pregunta_guia_ia: str | None
     recibida_en: datetime
+
+
+class Reinicio(BaseModel):
+    parte_id: int = Field(description="Desde qué parte vuelve a empezar (la primera = todo el momento)")
+    motivo: str | None = Field(default=None, max_length=300, description="Por qué (se fue la luz, sin internet...)")
+
+
+class Reiniciado(BaseModel):
+    partes_reiniciadas: int
 
 
 class Correccion(BaseModel):
