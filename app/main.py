@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core import errores
 from app.core.db import abrir_pool, cerrar_pool
-from app.routers import actividades, admin, auth, cursos, estudiantes, momentos, salud, seguimiento, textos
+from app.routers import actividades, admin, auth, cursos, estudiantes, imagenes, momentos, salud, seguimiento, textos
 
 
 @asynccontextmanager
@@ -58,6 +58,7 @@ app.include_router(textos.router)
 app.include_router(actividades.router)
 app.include_router(seguimiento.router)
 app.include_router(momentos.router)   # después de estudiantes: /estudiantes/yo va primero
+app.include_router(imagenes.router)
 
 
 @app.get("/", tags=["salud"], summary="Información básica de la API")

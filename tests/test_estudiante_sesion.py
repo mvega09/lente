@@ -107,7 +107,10 @@ def test_otros_roles_no_pasan_por_la_dependencia_de_estudiante(u):
 # ---------------------------------------------------------------- permisos en TODAS las rutas
 
 ABIERTAS = {("POST", "/auth/login"), ("GET", "/auth/yo"), ("POST", "/auth/cambiar-clave"),
-            ("GET", "/salud"), ("GET", "/")}
+            ("GET", "/salud"), ("GET", "/"),
+            # Imágenes de la teoría: el estudiante las ve en <img>, que no envía el token.
+            # El nombre es aleatorio (128 bits) y no se puede adivinar.
+            ("GET", "/imagenes/{nombre}")}
 # Desde el contrato OpenAPI: en FastAPI 0.163 los routers incluidos no aparecen uno a uno en app.routes
 # Fase 2: el estudiante con su cuenta usa sus actividades y su perfil (con control de dueño,
 # probado en test_estudiante_actividades.py); todo lo demás le está prohibido.
