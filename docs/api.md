@@ -96,6 +96,13 @@ pide algo de otro profesor recibe **404** (RNF-05).
 | `POST` | `/estudiantes/yo/partes/{parte_id}/completar` | Continuar: la base exige todo respondido Y el tiempo mínimo cumplido (si no, 409) |
 | `GET` | `/estudiantes/yo/respuestas/{respuesta_id}` | Mi respuesta, para ver si ya llegó la retroalimentación de la IA |
 
+### Imagenes
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/imagenes/{nombre}` | Ver una imagen subida (sin sesión: el nombre no se puede adivinar) |
+| `POST` | `/momentos/imagenes` | Subir una imagen para la teoría de un momento (opcional) |
+
 ### Momentos
 
 | Método | Ruta | Descripción |

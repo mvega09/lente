@@ -5,7 +5,7 @@
 --  LENTE · Base de datos (PostgreSQL 16)
 --  Semillero · Universidad de Manizales
 --
---  Versión 5: 22 tablas (varios cursos por profesor; ajustes por curso; momentos 1, 2 y 3).
+--  Versión 5: 23 tablas (varios cursos por profesor; ajustes por curso; momentos 1, 2 y 3).
 --
 --  Cómo ejecutarlo en el servidor (VM-BD), por SSH:
 --     sudo -u postgres createdb lente
@@ -351,6 +351,21 @@ CREATE TABLE reinicios_momento (
   creado_en      timestamptz  NOT NULL DEFAULT now()
 );
 CREATE INDEX reinicios_momento_por_estudiante ON reinicios_momento(estudiante_id, momento_id);
+
+-- 10h. IMÁGENES que sube el docente para la teoría de los momentos (opcionales). Lente las
+--      guarda ya comprimidas (JPG, máx. 1600 px, sin datos ocultos de la foto). Están en la
+--      base para que entren en las copias de seguridad. El nombre es aleatorio y no se repite.
+CREATE TABLE imagenes (
+  id           bigint       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  profesor_id  bigint       NOT NULL REFERENCES usuarios(id),
+  nombre       varchar(40)  NOT NULL UNIQUE CHECK (nombre ~ '^[0-9a-f]{32}\.jpg$'),
+  datos        bytea        NOT NULL,
+  ancho        integer      NOT NULL CHECK (ancho > 0),
+  alto         integer      NOT NULL CHECK (alto > 0),
+  bytes        integer      NOT NULL CHECK (bytes BETWEEN 1 AND 5000000),
+  creada_en    timestamptz  NOT NULL DEFAULT now()
+);
+CREATE INDEX imagenes_por_profesor ON imagenes(profesor_id);
 
 -- 11. COLA DE LA IA: trabajos pendientes para la IA.
 --     La app deja el trabajo aquí y el programa de IA lo recoge.
