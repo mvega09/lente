@@ -22,7 +22,7 @@ def _codigo():
     return str(uuid.uuid4())
 
 
-def _ia_simulada(modelo, mensajes, esquema, num_predict, cliente=None):
+def _ia_simulada(modelo, mensajes, esquema, num_predict, cliente=None, **opciones):
     """Sustituye a Ollama: misma interfaz, respuesta fija y válida."""
     if esquema is RevisionIdea:
         return RevisionIdea(veredicto="coincide_en_parte", faltantes="la postura de los vecinos",
